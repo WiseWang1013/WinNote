@@ -9,10 +9,10 @@ WinNote 3.0 的 Linux 版（Electron + 复用原 `wwwroot` 前端）。
 | --- | --- |
 | Phase 0 可行性验证 | ✅ Electron 45 / Chromium 156，corner-shape、backdrop-filter、color-mix 全部支持，31 套主题可加载 |
 | Phase 1 壳 + 数据 | ✅ NoteStore / settings.json / 多 profile / 关闭前 flush / 字体覆盖 / 低配模式自动检测 |
-| Phase 2 主题 + 设置页 | 待开始 |
-| Phase 3 附件 / 录音 / 导出 | 待开始 |
-| Phase 4 导入 | 待开始 |
-| Phase 5 OCR / 锁定 / 打包 | 打包（AppImage）已提前完成，其余待开始 |
+| Phase 2 主题 + 设置页 | ✅ 性能四档、主题导入/删除/批量导入、设置页 8 个区块 |
+| Phase 3 附件 / 录音 / 导出 | ✅ 图片/文件/音频/视频附件、录音、TXT/Markdown/HTML/PDF 导出 |
+| Phase 4 导入 | 按用户要求跳过 |
+| Phase 5 OCR / 锁定 / 语音 | 待开始（打包已在 Phase 0 提前完成） |
 
 ## 运行
 
@@ -38,6 +38,15 @@ npm start            # 开发模式
 npm test             # Phase 1 集成测试：load → 编辑 → 关窗 flush → 重启校验 → profile 切换
 ```
 
+## 附件与导出
+
+- 图片：选择或粘贴，写入 `images/`，以 `https://media.local/` 显示
+- 文件 / 音频 / 视频：写入 `files/`，显示 chip 或播放器，点击用系统默认程序打开
+- 孤立附件：保存笔记时清理 10 分钟以前、没有任何笔记引用的文件
+- 导出：TXT、Markdown（图片复制到 `<标题>.assets/`）、HTML（图片内联 data URL）、
+  PDF（`printToPDF`，A4，中文/表格/待办/图片）
+- 录音：`arecord` 采集，需要可用麦克风；没有设备时会明确提示
+
 ## 打包
 
 ```bash
@@ -51,7 +60,8 @@ npm run build:dir    # 只产出未打包目录 build/out/linux-unpacked
 
 - 系统有 `libfuse2` → 直接挂载 AppImage，最快
 - 没有 `libfuse2`（Ubuntu 24.04+ 默认没有）→ 自动解压到 `~/.cache/winnote-appimage/`，只解一次，之后复用
-- AppImage 里的 `chrome-sandbox` 没有 setuid 位 → 程序自动检测并关闭沙箱；装成 deb 时会保持启用
+- AppImage 里的 `chrome-sandbox` 没有 setuid 位 → 程序自动检测，只关闭 **setuid 沙箱**，
+  保留命名空间沙箱。不要用 `--no-sandbox`：实测它会让 `printToPDF` 直接失败，`--disable-setuid-sandbox` 不会。
 
 如果看到 `The SUID sandbox helper binary was found, but is not configured correctly`：
 这是解压目录里的 `chrome-sandbox` 没有 root:root + 4755。启动器和程序里都会自动检测并关掉沙箱；

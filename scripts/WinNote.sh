@@ -10,7 +10,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-APP="$(ls "$HERE"/WinNote-*.AppImage 2>/dev/null | head -n 1 || true)"
+APP="$(ls -t "$HERE"/WinNote-*.AppImage 2>/dev/null | head -n 1 || true)"
 CACHE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}/winnote-appimage"
 
 if [ -z "$APP" ]; then
@@ -61,5 +61,6 @@ if sandbox_ok "$CACHE/squashfs-root"; then
   exec "$BIN" "$@"
 fi
 
-# 沙箱不可用：显式关掉，程序里也有一层同样的检测
-exec "$BIN" --no-sandbox "$@"
+# 沙箱不可用：只关掉 setuid helper，保留命名空间沙箱
+# （实测 --no-sandbox 会让 printToPDF 失败，--disable-setuid-sandbox 不会）
+exec "$BIN" --disable-setuid-sandbox "$@"

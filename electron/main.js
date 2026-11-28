@@ -55,9 +55,9 @@ function sandboxUsable() {
 
 const portable = !!process.env.APPIMAGE || /squashfs-root/.test(process.execPath);
 if (!sandboxUsable()) {
-  app.commandLine.appendSwitch('no-sandbox');
+  // 只关掉 setuid helper，保留命名空间沙箱：既避免 SUID abort，也不影响 printToPDF
   app.commandLine.appendSwitch('disable-setuid-sandbox');
-  console.log(`[linux] chrome-sandbox 不可用，已关闭沙箱（portable=${portable}）`);
+  console.log(`[linux] chrome-sandbox 不可用，已关闭 setuid 沙箱（保留命名空间沙箱，portable=${portable}）`);
 }
 
 /* 启动加速 + 低配兼容：
@@ -110,7 +110,7 @@ function createWindow() {
   win.webContents.on('did-finish-load', () => {
     try {
       const css = fs.readFileSync(path.join(ROOT, 'ui-overrides', 'linux.css'), 'utf8');
-      win.webContents.insertCSS(css);
+      win.webContents.insertCSS(css).catch(() => {});
     } catch (error) {
       console.error('linux.css 注入失败:', error && error.message);
     }
