@@ -1,16 +1,51 @@
 {
   "name": "winnote-linux",
   "version": "1.0.0",
-  "description": "WinNote 3.0 Linux port (Electron spike)",
+  "description": "WinNote 3.0 Linux 版（备忘录）",
   "main": "electron/main.js",
-  "scripts": {
-    "start": "electron ."
-  },
-  "keywords": [],
-  "author": "",
+  "author": "WinNote",
   "license": "ISC",
   "type": "commonjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "bash test/run-phase1.sh",
+    "build": "electron-builder --linux AppImage",
+    "build:dir": "electron-builder --linux dir"
+  },
+  "build": {
+    "appId": "com.wisenote.winnote",
+    "productName": "WinNote",
+    "artifactName": "WinNote-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "build/out",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "ui/**/*",
+      "ui-overrides/**/*",
+      "appearance/**/*",
+      "package.json",
+      "!**/*.map"
+    ],
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility",
+      "icon": "build/icon.png",
+      "synopsis": "本地优先的桌面备忘录",
+      "description": "仿华为/苹果/小米备忘录的桌面备忘录：文件夹、标签、待办、附件、主题、本地优先。",
+      "executableName": "WinNote",
+      "syncDesktopName": true
+    },
+    "appImage": {
+      "artifactName": "WinNote-${version}-${arch}.AppImage"
+    }
+  },
   "devDependencies": {
-    "electron": "^45.5.0"
-  }
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "desktopName": "winnote.desktop"
 }

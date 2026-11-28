@@ -1,5 +1,6 @@
 node_modules/
 dist/
+build/out/
 build/*.AppImage
-build/*.deb
 *.log
+*.broken-*
