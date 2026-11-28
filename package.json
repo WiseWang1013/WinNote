@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "description": "WinNote 3.0 Linux 版（备忘录）",
   "main": "electron/main.js",
-  "author": "WinNote",
+  "author": {
+    "name": "WiseWang1013",
+    "email": "WiseWang1013@users.noreply.github.com"
+  },
   "license": "ISC",
   "type": "commonjs",
   "scripts": {
@@ -15,7 +18,7 @@
   "build": {
     "appId": "com.wisenote.winnote",
     "productName": "WinNote",
-    "artifactName": "WinNote-${version}-${arch}.${ext}",
+    "artifactName": "WinNote-Linux-${arch}.${ext}",
     "directories": {
       "output": "build/out",
       "buildResources": "build"
@@ -37,15 +40,31 @@
       "synopsis": "本地优先的桌面备忘录",
       "description": "仿华为/苹果/小米备忘录的桌面备忘录：文件夹、标签、待办、附件、主题、本地优先。",
       "executableName": "WinNote",
-      "syncDesktopName": true
+      "syncDesktopName": true,
+      "maintainer": "WiseWang1013 <WiseWang1013@users.noreply.github.com>"
     },
     "appImage": {
-      "artifactName": "WinNote-${version}-${arch}.AppImage"
+      "artifactName": "WinNote-Linux-x86_64.AppImage"
+    },
+    "deb": {
+      "artifactName": "WinNote-Linux-amd64.deb",
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0"
+      ]
     }
   },
   "devDependencies": {
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0"
   },
-  "desktopName": "winnote.desktop"
+  "desktopName": "winnote.desktop",
+  "homepage": "https://github.com/WiseWang1013/WinNote"
 }
