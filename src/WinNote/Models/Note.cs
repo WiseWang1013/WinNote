@@ -13,6 +13,8 @@ public sealed class Note
     public string UpdatedAt { get; set; } = "";
     public bool Deleted { get; set; }
     public string? DeletedAt { get; set; }
+    public bool Archived { get; set; }
+    public string? ArchivedAt { get; set; }
     public string[] Images { get; set; } = Array.Empty<string>();
     public string[] Tags { get; set; } = Array.Empty<string>();
     public string[] Files { get; set; } = Array.Empty<string>();

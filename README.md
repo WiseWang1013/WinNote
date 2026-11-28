@@ -4,7 +4,7 @@
 
 ![WinNote 界面](docs/preview.png)
 
-当前版本：**3.0.0**（WinNote 3.0）
+当前版本：**3.0.1**（WinNote 3.0）
 
 ## 这个仓库
 
@@ -15,14 +15,22 @@
 
 ## 下载
 
-- GitHub 发布页：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.0.0>
-- GitHub 直接下载：<https://github.com/WiseWang1013/WinNote/releases/download/v3.0.0/WinNote.exe>
-- GitHub 主题包：<https://github.com/WiseWang1013/WinNote/releases/download/v3.0.0/WinNote-appearance.zip>
-- Gitee 发布页：<https://gitee.com/WiseWang1013/WinNote/releases/tag/v3.0.0>
-- Gitee 直接下载：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.0.0/WinNote.exe>
-- Gitee 主题包：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.0.0/WinNote-appearance.zip>
+- GitHub 发布页：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.0.1>
+- GitHub 直接下载：<https://github.com/WiseWang1013/WinNote/releases/download/v3.0.1/WinNote.exe>
+- GitHub 主题包：<https://github.com/WiseWang1013/WinNote/releases/download/v3.0.1/WinNote-appearance.zip>
+- Gitee 发布页：<https://gitee.com/WiseWang1013/WinNote/releases/tag/v3.0.1>
+- Gitee 直接下载：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.0.1/WinNote.exe>
+- Gitee 主题包：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.0.1/WinNote-appearance.zip>
+- 旧版 3.0.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.0.0>
 - 旧版 2.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v2.0.0>
 - 旧版 1.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v1.0.0>
+
+## 3.0.1 修复
+
+- **待办复选框位置修复**：从普通行转成待办后，方框始终在文字左侧，不会再跑到文字后面。
+- **新增归档**：笔记菜单里可以「归档备忘录」；归档后从全部笔记 / 文件夹 / 标签中移出，进入「已归档」智能文件夹，可以随时取消归档。
+- **全部待办完成提示**：所有待办勾选完成后，会提示是否归档这条备忘录，不再需要自己判断。
+- 旧 `data` 不需要迁移，`archived` 缺失时按 `false` 处理。
 
 ## 3.0 新增
 

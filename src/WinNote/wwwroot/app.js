@@ -27,6 +27,7 @@ const SMART_VIEWS = [
   { id: 'week', name: '最近 7 天', icon: 'i-note' },
   { id: 'images', name: '带图片', icon: 'i-image' },
   { id: 'todo', name: '待办清单', icon: 'i-todo' },
+  { id: 'archived', name: '已归档', icon: 'i-archive' },
   { id: 'locked', name: '已锁定', icon: 'i-lock' },
   { id: 'unfiled', name: '未分类', icon: 'i-folder' },
 ];
@@ -559,6 +560,8 @@ function normalizeNote(raw) {
     updatedAt: raw.updatedAt || new Date().toISOString(),
     deleted: !!raw.deleted,
     deletedAt: raw.deletedAt || null,
+    archived: !!raw.archived,
+    archivedAt: raw.archivedAt || null,
     images: Array.isArray(raw.images) ? raw.images.slice() : [],
     tags: Array.isArray(raw.tags) ? raw.tags.map((tag) => String(tag)).filter(Boolean) : [],
     files: Array.isArray(raw.files) ? raw.files.slice() : [],
@@ -679,6 +682,8 @@ function viewTitle() {
 }
 
 function noteMatchesSmart(note, id) {
+  if (id === 'archived') return !!note.archived;
+  if (note.archived) return false;
   const now = new Date();
   const updated = new Date(note.updatedAt || 0);
   if (id === 'today') return updated.toDateString() === now.toDateString();
@@ -695,7 +700,8 @@ function visibleNotes() {
   if (state.view.type === 'trash') {
     list = state.notes.filter((note) => note.deleted);
   } else {
-    list = state.notes.filter((note) => !note.deleted);
+    const archivedView = state.view.type === 'smart' && state.view.smart === 'archived';
+    list = state.notes.filter((note) => !note.deleted && (archivedView ? note.archived : !note.archived));
     if (state.view.type === 'pinned') list = list.filter((note) => note.pinned);
     if (state.view.type === 'category') {
       list = list.filter((note) => note.category === state.view.category);
@@ -739,7 +745,7 @@ function visibleNotes() {
 
 function renderSidebar() {
   state.tags = collectTags();
-  const alive = state.notes.filter((note) => !note.deleted);
+  const alive = state.notes.filter((note) => !note.deleted && !note.archived);
   dom.countAll.textContent = alive.length;
   dom.countPinned.textContent = alive.filter((note) => note.pinned).length;
   dom.countTrash.textContent = state.notes.filter((note) => note.deleted).length;
@@ -768,7 +774,9 @@ function renderSidebar() {
     : '<div class="sidebar-empty">暂无标签</div>';
 
   dom.smartList.innerHTML = SMART_VIEWS.map((smart) => {
-    const count = alive.filter((note) => noteMatchesSmart(note, smart.id)).length;
+    const count = smart.id === 'archived'
+      ? state.notes.filter((note) => !note.deleted && note.archived).length
+      : alive.filter((note) => noteMatchesSmart(note, smart.id)).length;
     const active = state.view.type === 'smart' && state.view.smart === smart.id;
     return `<button class="cat-item ${active ? 'active' : ''}" data-smart="${smart.id}" type="button">
       <svg class="icon smart-icon"><use href="#${smart.icon}"/></svg>
@@ -808,6 +816,7 @@ function renderList() {
 function emptyText() {
   if (state.query.trim()) return '没有找到相关备忘录';
   if (state.view.type === 'trash') return '最近删除是空的';
+  if (state.view.type === 'smart' && state.view.smart === 'archived') return '还没有归档的备忘录';
   if (state.view.type === 'category') return '这个文件夹里还没有笔记';
   if (state.view.type === 'tag') return '这个标签下还没有笔记';
   if (state.view.type === 'smart') return '这个智能文件夹里还没有笔记';
@@ -835,6 +844,9 @@ function cardHtml(note, trash) {
   const files = !locked && note.files && note.files.length
     ? '<svg class="icon"><use href="#i-file"/></svg>'
     : '';
+  const archived = note.archived
+    ? '<svg class="icon"><use href="#i-archive"/></svg>'
+    : '';
 
   const foot = trash
     ? `<span class="card-date">删除于 ${fmtDate(note.deletedAt)}</span>
@@ -843,7 +855,7 @@ function cardHtml(note, trash) {
          <button class="mini-btn danger" data-act="purge" type="button">彻底删除</button>
        </span>`
     : `<span class="card-date">${fmtDate(note.updatedAt)}</span>
-       <span class="card-icons">${lock}${pin}${image}${files}${todo}</span>`;
+       <span class="card-icons">${archived}${lock}${pin}${image}${files}${todo}</span>`;
 
   return `<article class="note-card ${trash ? 'trash' : ''} ${locked ? 'locked-card' : ''} ${note.id === state.currentId ? 'active' : ''}"
       data-id="${escapeHtml(note.id)}"
@@ -900,6 +912,7 @@ async function openNote(id) {
   }
 
   state.currentId = id;
+  state.archiveSuggestionFor = null;
   state.currentNote = note;
   state.selectedImage = null;
   state.lastRange = null;
@@ -959,6 +972,8 @@ async function newNote() {
     updatedAt: now,
     deleted: false,
     deletedAt: null,
+    archived: false,
+    archivedAt: null,
     images: [],
     tags: state.view.type === 'tag' && state.view.tag ? [state.view.tag] : [],
     files: [],
@@ -1047,6 +1062,8 @@ async function createImportedNote(result) {
     updatedAt: now,
     deleted: false,
     deletedAt: null,
+    archived: false,
+    archivedAt: null,
     images,
     tags: [],
     files: [],
@@ -1600,6 +1617,26 @@ async function restoreNote(note) {
   toast('已恢复');
 }
 
+async function setArchivedNote(note, archived) {
+  if (!note) return;
+  if (state.currentId === note.id) await flushSave();
+
+  note.archived = !!archived;
+  note.archivedAt = archived ? new Date().toISOString() : null;
+  await persist();
+
+  const archivedView = state.view.type === 'smart' && state.view.smart === 'archived';
+  if (state.currentId === note.id && ((archived && !archivedView) || (!archived && archivedView))) {
+    showEditorEmpty();
+  }
+  renderSidebar();
+  renderList();
+
+  toast(archived ? '已归档，可在「已归档」中查看' : '已取消归档', 'info', archived
+    ? { label: '撤销', onClick: () => setArchivedNote(note, false) }
+    : null);
+}
+
 async function purgeNote(note) {
   const title = note.title.trim() || '无标题';
   const ok = await confirmDialog(
@@ -1860,6 +1897,7 @@ function openCategoryPopover(anchor) {
 
 function openMorePopover(anchor) {
   if (!state.currentNote) return;
+  const archived = !!state.currentNote.archived;
   const popover = mountPopover(
     `<button class="pop-item" type="button" data-more="export">
        <svg class="icon"><use href="#i-download"/></svg><span>导出 / 分享…</span>
@@ -1869,6 +1907,9 @@ function openMorePopover(anchor) {
      </button>
      <button class="pop-item" type="button" data-more="copy">
        <svg class="icon"><use href="#i-copy"/></svg><span>复制全文</span>
+     </button>
+     <button class="pop-item" type="button" data-more="archive">
+       <svg class="icon"><use href="#i-archive"/></svg><span>${archived ? '取消归档' : '归档备忘录'}</span>
      </button>
      <button class="pop-item" type="button" data-more="lock">
        <svg class="icon"><use href="#i-lock"/></svg><span>锁定备忘录</span>
@@ -1892,6 +1933,7 @@ function openMorePopover(anchor) {
     if (action === 'export') openExportPopover(dom.btnMore);
     else if (action === 'import') await importFromDialog();
     else if (action === 'copy') await copyFullText();
+    else if (action === 'archive') await setArchivedNote(state.currentNote, !archived);
     else if (action === 'lock') await lockCurrentNote();
     else if (action === 'folder') {
       try {
@@ -3029,6 +3071,20 @@ function toggleTodo(item) {
   if (!item) return;
   item.dataset.checked = item.dataset.checked === 'true' ? 'false' : 'true';
   afterBodyEdit();
+  if (item.dataset.checked === 'true') maybeSuggestArchive();
+}
+
+function maybeSuggestArchive() {
+  const note = state.currentNote;
+  if (!note || note.archived) return;
+  const items = [...dom.body.querySelectorAll('.todo-item')];
+  if (!items.length || !items.every((item) => item.dataset.checked === 'true')) return;
+  if (state.archiveSuggestionFor === note.id) return;
+  state.archiveSuggestionFor = note.id;
+  toast('全部待办已完成，要归档这条备忘录吗？', 'info', {
+    label: '归档',
+    onClick: () => setArchivedNote(note, true),
+  });
 }
 
 /* ================= 正文事件 ================= */
