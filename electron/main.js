@@ -50,13 +50,21 @@ const PERF = detectPerfTier();
  * 这里检测一下：只有沙箱确实不可用才关掉它，正常安装（deb / setuid）不受影响。 */
 function sandboxUsable() {
   try {
-    const st = fs.statSync(path.join(path.dirname(process.execPath), 'chrome-sandbox'));
-    return (st.mode & 0o4000) !== 0;
+    const file = path.join(path.dirname(process.execPath), 'chrome-sandbox');
+    const st = fs.statSync(file);
+    // Chromium 要求 chrome-sandbox 是 root 所有且带 setuid 位，否则宁可直接 abort
+    return (st.mode & 0o4000) !== 0 && st.uid === 0;
   } catch {
     return false;
   }
 }
-if (!sandboxUsable()) app.commandLine.appendSwitch('no-sandbox');
+
+const portable = !!process.env.APPIMAGE || /squashfs-root/.test(process.execPath);
+if (!sandboxUsable()) {
+  app.commandLine.appendSwitch('no-sandbox');
+  app.commandLine.appendSwitch('disable-setuid-sandbox');
+  console.log(`[linux] chrome-sandbox 不可用，已关闭沙箱（portable=${portable}）`);
+}
 
 /* 启动加速 + 低配兼容：
  * - 没有 GPU 时直接禁用 GPU 进程，省掉一次必失败的光栅初始化（本机实测能省数百毫秒）

@@ -53,6 +53,10 @@ npm run build:dir    # 只产出未打包目录 build/out/linux-unpacked
 - 没有 `libfuse2`（Ubuntu 24.04+ 默认没有）→ 自动解压到 `~/.cache/winnote-appimage/`，只解一次，之后复用
 - AppImage 里的 `chrome-sandbox` 没有 setuid 位 → 程序自动检测并关闭沙箱；装成 deb 时会保持启用
 
+如果看到 `The SUID sandbox helper binary was found, but is not configured correctly`：
+这是解压目录里的 `chrome-sandbox` 没有 root:root + 4755。启动器和程序里都会自动检测并关掉沙箱；
+若仍报错，说明你跑的是旧缓存，删掉 `~/.cache/winnote-appimage/` 再启动即可。
+
 手工跑也可以：
 
 ```bash

@@ -3,7 +3,7 @@
 #
 # 解决的问题：
 #   1. Ubuntu 24.04+ 默认没有 libfuse2，AppImage 双击没反应
-#   2. AppImage 里的 chrome-sandbox 没有 setuid 位，Chromium 拒绝启动
+#   2. AppImage / 解压目录里的 chrome-sandbox 没有 setuid 位，Chromium 直接 abort
 #
 # 用法：在文件管理器里双击本脚本，或 `./WinNote.sh`
 
@@ -27,21 +27,39 @@ has_fuse2() {
   fi
 }
 
+# 沙箱是否真的可用：chrome-sandbox 必须是 root:root + 4755
+sandbox_ok() {
+  local bin="$1/chrome-sandbox"
+  [ -u "$bin" ] || return 1
+  local owner
+  owner="$(stat -c '%u' "$bin" 2>/dev/null || echo 1)"
+  [ "$owner" = "0" ]
+}
+
 if has_fuse2; then
   # FUSE 正常：直接挂载运行，启动最快
   exec "$APP" "$@"
 fi
 
-# 没有 libfuse2：解压一次到缓存目录，之后每次直接跑解压后的二进制
-CACHE="$CACHE_ROOT/$(basename "$APP" .AppImage)"
+# 没有 libfuse2：解压一次到缓存目录，之后每次直接跑解压后的二进制。
+# 缓存 key 带上 AppImage 的大小 + 修改时间，换了包（哪怕同名）也会重新解压，
+# 避免复用旧版本里那个没修过沙箱的二进制。
+KEY="$(basename "$APP" .AppImage)-$(stat -c '%s-%Y' "$APP" 2>/dev/null | md5sum | cut -c1-10)"
+CACHE="$CACHE_ROOT/$KEY"
 BIN="$CACHE/squashfs-root/WinNote"
 
-if [ ! -x "$BIN" ] || [ "$APP" -nt "$CACHE/.stamp" ]; then
+if [ ! -x "$BIN" ]; then
   echo "首次启动：正在解压 AppImage 到 $CACHE ..." >&2
   rm -rf "$CACHE"
   mkdir -p "$CACHE"
   ( cd "$CACHE" && "$APP" --appimage-extract >/dev/null )
-  touch "$CACHE/.stamp"
+  # 旧缓存清掉，省磁盘
+  find "$CACHE_ROOT" -maxdepth 1 -mindepth 1 -type d ! -name "$KEY" -exec rm -rf {} + 2>/dev/null || true
 fi
 
-exec "$BIN" "$@"
+if sandbox_ok "$CACHE/squashfs-root"; then
+  exec "$BIN" "$@"
+fi
+
+# 沙箱不可用：显式关掉，程序里也有一层同样的检测
+exec "$BIN" --no-sandbox "$@"
