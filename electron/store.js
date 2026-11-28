@@ -129,6 +129,7 @@ class DataStore {
     this.root = options.root || DEFAULT_ROOT;
     this.bundledAppearanceDir = options.bundledAppearanceDir || path.join(__dirname, '..', 'appearance');
     this.profilesFile = path.join(this.root, 'profiles.json');
+    this.linuxSettingsFile = path.join(this.root, 'linux-settings.json');
     this.profiles = null;
     this.activeId = 'default';
     this._writeQueue = Promise.resolve();
@@ -195,6 +196,26 @@ class DataStore {
     const list = (Array.isArray(notes) ? notes : []).map(normalizeNote);
     await writeJsonAtomic(this.notesFile(dir), list);
     return list;
+  }
+
+  /** Linux 自己的配置（不进 Windows 的 settings.json，避免污染 schema） */
+  async readLinuxSettings() {
+    const raw = await readJson(this.linuxSettingsFile, {});
+    return {
+      perfMode: ['auto', 'high', 'balanced', 'low'].includes(raw && raw.perfMode) ? raw.perfMode : 'auto',
+      ...(isPlainObject(raw) ? { unknown: Object.fromEntries(Object.entries(raw).filter(([k]) => k !== 'perfMode')) } : {}),
+    };
+  }
+
+  async writeLinuxSettings(patch) {
+    const current = await readJson(this.linuxSettingsFile, {});
+    const merged = isPlainObject(current) ? { ...current } : {};
+    if (patch && patch.perfMode !== undefined) {
+      if (!['auto', 'high', 'balanced', 'low'].includes(patch.perfMode)) throw new Error('无效的性能档位：' + patch.perfMode);
+      merged.perfMode = patch.perfMode;
+    }
+    await writeJsonAtomic(this.linuxSettingsFile, merged);
+    return this.readLinuxSettings();
   }
 
   async readSettings(dir) {

@@ -11,6 +11,7 @@ const path = require('path');
 const fs = require('fs');
 
 const { DataStore } = require('./store');
+const { resolveTier, describe } = require('./perf');
 
 let store = null;
 
@@ -44,6 +45,64 @@ const handlers = {
   saveFolders: (payload) => store.patchSettings(activeDir(), { folders: Array.isArray(payload) ? payload : [] }).then((settings) => ({ folders: settings.folders })),
 
   listCustomThemes: async () => ({ files: await store.listThemeFiles(activeDir()) }),
+
+  getLinuxSettings: async () => {
+    const saved = await store.readLinuxSettings();
+    const resolved = resolveTier(saved.perfMode);
+    return { perfMode: saved.perfMode, effective: resolved.tier, source: resolved.source, ...describe() };
+  },
+
+  setPerfMode: async (payload = {}) => {
+    const saved = await store.writeLinuxSettings({ perfMode: payload.mode });
+    const resolved = resolveTier(saved.perfMode);
+    return { perfMode: saved.perfMode, effective: resolved.tier, source: resolved.source };
+  },
+
+  importTheme: async (payload, event) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const result = await dialog.showOpenDialog(win, {
+      title: '导入主题（.js）',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: '主题脚本', extensions: ['js'] }],
+    });
+    if (result.canceled || !result.filePaths.length) return null;
+    const dir = path.join(activeDir(), 'appearance');
+    await fs.promises.mkdir(dir, { recursive: true });
+    let last = '';
+    for (const file of result.filePaths) {
+      last = path.basename(file);
+      await fs.promises.copyFile(file, path.join(dir, last));
+    }
+    return { file: last, count: result.filePaths.length };
+  },
+
+  importThemeLibrary: async (payload, event) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const result = await dialog.showOpenDialog(win, {
+      title: '选择主题目录（批量导入 .js）',
+      properties: ['openDirectory'],
+    });
+    if (result.canceled || !result.filePaths.length) return null;
+    const src = result.filePaths[0];
+    const dir = path.join(activeDir(), 'appearance');
+    await fs.promises.mkdir(dir, { recursive: true });
+    const entries = await fs.promises.readdir(src).catch(() => []);
+    let count = 0;
+    for (const name of entries) {
+      if (!name.endsWith('.js')) continue;
+      await fs.promises.copyFile(path.join(src, name), path.join(dir, name));
+      count += 1;
+    }
+    return { count, files: await store.listThemeFiles(activeDir()) };
+  },
+
+  deleteTheme: async (payload = {}) => {
+    const name = path.basename(String(payload.file || ''));
+    if (!name || !name.endsWith('.js')) throw new Error('无效的主题文件');
+    const file = path.join(activeDir(), 'appearance', name);
+    await fs.promises.rm(file, { force: true });
+    return { files: await store.listThemeFiles(activeDir()) };
+  },
 
   switchProfile: (payload = {}) => store.switchProfile(payload.id),
 
@@ -102,9 +161,6 @@ const handlers = {
   lockNote: () => null,
   unlockNote: () => null,
   setPasscode: () => null,
-  importTheme: () => null,
-  importThemeLibrary: () => null,
-  deleteTheme: () => null,
   openFile: () => null,
 };
 

@@ -32,12 +32,12 @@ body[data-perf="low"] * {
   transition-duration: 0ms !important;
 }
 
-/* 中配：保留玻璃质感但削弱模糊半径，过渡动画保留但缩短 */
-body[data-perf="mid"] {
+/* 均衡：保留玻璃质感但削弱模糊半径，过渡动画保留但缩短 */
+body[data-perf="balanced"] {
   --glass-blur: 10px;
 }
 
-body[data-perf="mid"] * {
+body[data-perf="balanced"] * {
   transition-duration: 90ms !important;
 }
 

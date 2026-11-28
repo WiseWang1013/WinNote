@@ -24,27 +24,21 @@ let allowClose = false;
 /* 性能档位：低配 / 中配 / 高配。
  * 优先看 WINNOTE_PERF（auto 或显式 low/mid/high），否则按 GPU + 核数 + 内存自动判定。
  * 判定必须在 app ready 之前完成，才能决定 Chromium 要不要起 GPU 进程。 */
-function detectPerfTier() {
-  const forced = String(process.env.WINNOTE_PERF || '').trim().toLowerCase();
-  if (['low', 'mid', 'high'].includes(forced)) return { tier: forced, reason: 'env' };
+const { DEFAULT_ROOT } = require('./store');
+const { resolveTier } = require('./perf');
 
-  const os = require('os');
-  const hasGpu = (() => {
-    try {
-      return fs.existsSync('/dev/dri/renderD128') || fs.existsSync('/dev/dri/card0');
-    } catch {
-      return false;
-    }
-  })();
-  const cores = os.cpus().length || 1;
-  const memGB = os.totalmem() / 1024 / 1024 / 1024;
-
-  if (!hasGpu || cores <= 2 || memGB < 4) return { tier: 'low', reason: `gpu=${hasGpu} cores=${cores} mem=${memGB.toFixed(1)}GB` };
-  if (cores < 6 || memGB < 8) return { tier: 'mid', reason: `gpu=${hasGpu} cores=${cores} mem=${memGB.toFixed(1)}GB` };
-  return { tier: 'high', reason: `gpu=${hasGpu} cores=${cores} mem=${memGB.toFixed(1)}GB` };
+// 性能模式必须在 app ready 之前读出来，才能决定 Chromium 要不要起 GPU 进程
+function readPerfModeSync() {
+  try {
+    const root = process.env.WINNOTE_DATA_DIR || DEFAULT_ROOT;
+    const raw = JSON.parse(fs.readFileSync(path.join(root, 'linux-settings.json'), 'utf8'));
+    return raw && raw.perfMode ? raw.perfMode : 'auto';
+  } catch {
+    return 'auto';
+  }
 }
 
-const PERF = detectPerfTier();
+const PERF = resolveTier(readPerfModeSync());
 
 /* AppImage 里的 chrome-sandbox 没有 setuid 位时，Chromium 会直接拒绝启动。
  * 这里检测一下：只有沙箱确实不可用才关掉它，正常安装（deb / setuid）不受影响。 */
@@ -125,7 +119,16 @@ function createWindow() {
     win.webContents
       .executeJavaScript(`document.body.dataset.perf = ${JSON.stringify(PERF.tier)}`)
       .catch(() => {});
-    console.log(`[startup] perf-tier ${PERF.tier} (${PERF.reason})`);
+    console.log(`[startup] perf-tier ${PERF.tier} (source=${PERF.source})`);
+
+    // Linux 专属设置区（性能四档 / 系统信息），以脚本注入方式追加到设置页，
+    // 不改 Windows 的 index.html，避免下次同步 UI 时冲突
+    try {
+      const script = fs.readFileSync(path.join(ROOT, 'ui-overrides', 'linux-settings.js'), 'utf8');
+      win.webContents.executeJavaScript(script).catch((error) => console.error('linux-settings 注入失败:', error && error.message));
+    } catch (error) {
+      console.error('linux-settings.js 读取失败:', error && error.message);
+    }
   });
 
   win.on('close', (event) => {
