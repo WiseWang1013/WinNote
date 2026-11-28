@@ -1,0 +1,33 @@
+/* Linux 适配层
+ * 只做字体栈覆盖：Windows 用的 HarmonyOS Sans SC / Microsoft YaHei / Segoe UI
+ * 在 Linux 上都不存在，不改 Windows 的 styles.css / themes.js，只在这里追加。
+ */
+
+body,
+button,
+input,
+textarea,
+select {
+  font-family: "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "Noto Sans",
+    system-ui, -apple-system, "Segoe UI", sans-serif !important;
+}
+
+code,
+pre,
+kbd,
+samp,
+.todo-text {
+  font-family: "Noto Sans Mono", "DejaVu Sans Mono", "Noto Sans CJK SC", monospace !important;
+}
+
+/* 低配模式：由主进程在检测到软件渲染（llvmpipe / 无 GPU）时挂到 body 上。
+ * 只削弱模糊与过渡，不改配色、不改可读性。 */
+body[data-perf="low"] {
+  --glass-blur: 0px;
+}
+
+body[data-perf="low"] * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition-duration: 0ms !important;
+}

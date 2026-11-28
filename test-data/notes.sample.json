@@ -1,0 +1,38 @@
+﻿[
+  {
+    "id": "sample-welcome",
+    "title": "Linux 兼容性示例笔记",
+    "html": "<div>这是一条脱敏示例笔记，用于验证 Linux 版的数据往返。</div><div><br></div><div class=\"todo-item\" data-checked=\"false\"><span class=\"todo-box\" contenteditable=\"false\"></span><span class=\"todo-text\">读取 notes.json</span></div><div class=\"todo-item\" data-checked=\"true\"><span class=\"todo-box\" contenteditable=\"false\"></span><span class=\"todo-text\">保存后重启再读</span></div>",
+    "text": "这是一条脱敏示例笔记，用于验证 Linux 版的数据往返。读取 notes.json 保存后重启再读",
+    "color": "yellow",
+    "category": "life",
+    "pinned": true,
+    "createdAt": "2026-11-28T03:00:00.000Z",
+    "updatedAt": "2026-11-28T03:00:00.000Z",
+    "deleted": false,
+    "deletedAt": null,
+    "images": [],
+    "tags": ["示例", "兼容性"],
+    "files": [],
+    "locked": false,
+    "lockedPayload": null
+  },
+  {
+    "id": "sample-work",
+    "title": "工作文件夹示例",
+    "html": "<div>验证 folder / tag / pinned / deleted 字段。</div>",
+    "text": "验证 folder tag pinned deleted 字段。",
+    "color": "green",
+    "category": "work",
+    "pinned": false,
+    "createdAt": "2026-11-28T03:01:00.000Z",
+    "updatedAt": "2026-11-28T03:01:00.000Z",
+    "deleted": false,
+    "deletedAt": null,
+    "images": [],
+    "tags": ["工作"],
+    "files": [],
+    "locked": false,
+    "lockedPayload": null
+  }
+]

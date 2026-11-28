@@ -1,0 +1,16 @@
+{
+  "name": "winnote-linux",
+  "version": "1.0.0",
+  "description": "WinNote 3.0 Linux port (Electron spike)",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "^45.5.0"
+  }
+}

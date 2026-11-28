@@ -1,0 +1,17 @@
+﻿{
+  "theme": "light",
+  "themeId": "flat",
+  "accent": "blue",
+  "radiusStyle": "squircle",
+  "animations": true,
+  "topSafeInset": 0,
+  "ocrLanguage": "zh-Hans-CN",
+  "folders": [
+    { "id": "work", "name": "工作", "color": "#4C8DFF" },
+    { "id": "life", "name": "生活", "color": "#34C759" },
+    { "id": "study", "name": "学习", "color": "#FF9F0A" },
+    { "id": "idea", "name": "灵感", "color": "#BF5AF2" }
+  ],
+  "lockSalt": null,
+  "lockHash": null
+}

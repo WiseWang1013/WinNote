@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' https://appearance.local; style-src 'self' 'unsafe-inline'; img-src 'self' https://media.local https://files.local data: blob: https:; media-src 'self' https://media.local https://files.local blob:; font-src 'self';">
+<title>备忘录</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="light">
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".6" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r=".6" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r=".6" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r=".6" fill="currentColor" stroke="none"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.12a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.55C21.97 6.01 17.46 2 12 2z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></symbol>
+  <symbol id="i-todo" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  <symbol id="i-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M12 10v6M9 13h6"/></symbol>
+  <symbol id="i-ai" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="4"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+  <symbol id="i-window" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M9 9v12"/></symbol>
+</svg>
+
+<div class="app" id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <img class="brand-logo" src="icon.png" alt="">
+      <div class="brand-text">
+        <h1>备忘录</h1>
+        <p>本地存储 · 自动保存</p>
+      </div>
+    </div>
+
+    <button class="new-note-btn" id="btnNew" type="button">
+      <svg class="icon"><use href="#i-plus"/></svg>
+      <span>新建备忘录</span>
+      <kbd>Ctrl N</kbd>
+    </button>
+
+    <button class="import-btn" id="btnImport" type="button" title="支持 TXT / Markdown / HTML / 邮件 / Word / PDF / 图片">
+      <svg class="icon"><use href="#i-import"/></svg>
+      <span>导入文件</span>
+    </button>
+
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-view="all" type="button">
+        <svg class="icon"><use href="#i-note"/></svg><span>全部笔记</span><em id="countAll">0</em>
+      </button>
+      <button class="nav-item" data-view="pinned" type="button">
+        <svg class="icon"><use href="#i-pin"/></svg><span>置顶</span><em id="countPinned">0</em>
+      </button>
+      <button class="nav-item" data-view="trash" type="button">
+        <svg class="icon"><use href="#i-trash"/></svg><span>最近删除</span><em id="countTrash">0</em>
+      </button>
+    </nav>
+
+    <div class="sidebar-scroll">
+      <div class="section-head">
+        <span>文件夹</span>
+        <button class="section-btn" id="btnManageFolders" type="button" title="管理文件夹">
+          <svg class="icon"><use href="#i-settings"/></svg>
+        </button>
+      </div>
+      <nav class="cats" id="folders"></nav>
+
+      <div class="section-head"><span>标签</span></div>
+      <nav class="tag-cloud" id="tagList"></nav>
+
+      <div class="section-head"><span>智能文件夹</span></div>
+      <nav class="cats smart-nav" id="smartList"></nav>
+    </div>
+
+    <div class="sidebar-foot">
+      <button class="foot-btn" id="btnTheme" type="button">
+        <svg class="icon"><use href="#i-moon" id="themeIcon"/></svg><span id="themeLabel">深色模式</span>
+      </button>
+      <button class="foot-btn" id="btnSettings" type="button">
+        <svg class="icon"><use href="#i-settings"/></svg><span>设置</span>
+      </button>
+      <button class="foot-btn" id="btnData" type="button">
+        <svg class="icon"><use href="#i-folder-open"/></svg><span>数据文件夹</span>
+      </button>
+      <div class="ver">WinNote 3.0 · <span id="profileLabel">本机</span></div>
+    </div>
+  </aside>
+
+  <section class="list-pane">
+    <header class="list-head">
+      <div class="list-title">
+        <h2 id="viewTitle">全部笔记</h2>
+        <span class="count-pill" id="viewCount">0</span>
+        <button class="text-btn hidden" id="btnEmptyTrash" type="button">清空</button>
+        <button class="icon-btn list-sort" id="btnSort" type="button" title="排序">
+          <svg class="icon"><use href="#i-sort"/></svg>
+        </button>
+      </div>
+      <label class="search-box">
+        <svg class="icon"><use href="#i-search"/></svg>
+        <input id="searchInput" type="text" placeholder="搜索备忘录" autocomplete="off" spellcheck="false">
+        <button class="clear-search hidden" id="btnClearSearch" type="button" aria-label="清空搜索">
+          <svg class="icon"><use href="#i-close"/></svg>
+        </button>
+      </label>
+    </header>
+
+    <div class="note-list" id="noteList"></div>
+
+    <div class="list-empty hidden" id="listEmpty">
+      <svg class="empty-art" viewBox="0 0 200 160" fill="none" aria-hidden="true">
+        <rect x="48" y="22" width="104" height="118" rx="16" fill="currentColor" opacity=".07"/>
+        <rect x="62" y="42" width="56" height="6" rx="3" fill="currentColor" opacity=".35"/>
+        <rect x="62" y="58" width="76" height="5" rx="2.5" fill="currentColor" opacity=".18"/>
+        <rect x="62" y="70" width="66" height="5" rx="2.5" fill="currentColor" opacity=".18"/>
+        <rect x="62" y="82" width="72" height="5" rx="2.5" fill="currentColor" opacity=".18"/>
+        <circle cx="146" cy="120" r="18" fill="var(--accent)" opacity=".85"/>
+        <path d="m139 120 5 5 9-10" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <p id="listEmptyText">还没有备忘录</p>
+      <button class="ghost-btn" id="btnNew2" type="button">新建一条</button>
+    </div>
+  </section>
+
+  <main class="editor-pane" id="editorPane">
+    <div class="editor-empty" id="editorEmpty">
+      <svg class="empty-art" viewBox="0 0 220 170" fill="none" aria-hidden="true">
+        <rect x="52" y="20" width="116" height="128" rx="18" fill="currentColor" opacity=".06"/>
+        <rect x="52" y="20" width="116" height="128" rx="18" stroke="currentColor" stroke-opacity=".18" stroke-width="1.5"/>
+        <rect x="70" y="42" width="52" height="7" rx="3.5" fill="currentColor" opacity=".35"/>
+        <rect x="70" y="62" width="80" height="5" rx="2.5" fill="currentColor" opacity=".15"/>
+        <rect x="70" y="75" width="70" height="5" rx="2.5" fill="currentColor" opacity=".15"/>
+        <rect x="70" y="88" width="78" height="5" rx="2.5" fill="currentColor" opacity=".15"/>
+        <rect x="70" y="101" width="46" height="5" rx="2.5" fill="currentColor" opacity=".15"/>
+        <circle cx="152" cy="118" r="20" fill="var(--accent)"/>
+        <path d="M152 110v16M144 118h16" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <h3>选择一条备忘录</h3>
+      <p>或新建一条，开始记录你的想法</p>
+      <button class="primary-btn" id="btnNew3" type="button">＋ 新建备忘录</button>
+    </div>
+
+    <div class="editor hidden" id="editor">
+      <header class="editor-head">
+        <div class="editor-meta">
+          <span id="noteTime">—</span>
+          <span class="dot">·</span>
+          <span id="noteWords">0 字</span>
+          <span class="dot">·</span>
+          <span id="saveState">已保存</span>
+        </div>
+        <button class="cat-chip" id="btnCategoryChip" type="button">
+          <i id="catChipDot"></i><span id="catChipText">未分类</span>
+          <svg class="icon chev"><use href="#i-chevron"/></svg>
+        </button>
+        <div class="editor-actions">
+          <button class="icon-btn" id="btnPin" type="button" title="置顶">
+            <svg class="icon"><use href="#i-pin"/></svg>
+          </button>
+          <button class="icon-btn" id="btnColor" type="button" title="笔记颜色">
+            <svg class="icon"><use href="#i-palette"/></svg>
+          </button>
+          <button class="icon-btn" id="btnAi" type="button" title="本地智能工具">
+            <svg class="icon"><use href="#i-ai"/></svg>
+          </button>
+          <button class="icon-btn" id="btnExport" type="button" title="导出">
+            <svg class="icon"><use href="#i-download"/></svg>
+          </button>
+          <button class="icon-btn" id="btnMore" type="button" title="更多">
+            <svg class="icon"><use href="#i-more"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="editor-scroll" id="editorScroll">
+        <div class="editor-inner">
+          <input id="titleInput" class="title-input" type="text" placeholder="标题" maxlength="120" spellcheck="false" autocomplete="off">
+          <div class="tag-row" id="tagRow"></div>
+          <div id="body" class="body" contenteditable="true" spellcheck="false" data-placeholder="开始输入…"></div>
+        </div>
+      </div>
+
+      <div class="toolbar-wrap">
+        <div class="toolbar" id="toolbar">
+          <button data-act="todo" type="button" title="插入待办清单">
+            <svg class="icon"><use href="#i-todo"/></svg><span>清单</span>
+          </button>
+          <button data-act="image" type="button" title="插入图片">
+            <svg class="icon"><use href="#i-image"/></svg><span>图片</span>
+          </button>
+          <button data-act="voice" id="btnVoice" type="button" title="语音输入">
+            <svg class="icon"><use href="#i-mic"/></svg><span>语音</span>
+          </button>
+          <button data-act="ocr" type="button" title="识别图片中的文字">
+            <svg class="icon"><use href="#i-scan"/></svg><span>识图</span>
+          </button>
+          <button data-act="draw" type="button" title="手写涂鸦">
+            <svg class="icon"><use href="#i-pen"/></svg><span>手写</span>
+          </button>
+          <button data-act="insert" id="btnInsert" type="button" title="插入表格、链接、文件">
+            <svg class="icon"><use href="#i-plus"/></svg><span>插入</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="record-bar hidden" id="recordBar">
+        <span class="record-dot"></span>
+        <strong id="recordTime">00:00</strong>
+        <span>正在录音…</span>
+        <button class="voice-stop" id="recordStop" type="button">完成</button>
+      </div>
+
+      <div class="voice-bar hidden" id="voiceBar">
+        <div class="voice-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="voice-text">
+          <strong id="voiceTitle">正在聆听…</strong>
+          <span id="voiceHypo">请开始说话，说完点「完成」</span>
+        </div>
+        <button class="voice-stop" id="voiceStop" type="button">完成</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<section class="settings-page hidden" id="settingsPage">
+  <aside class="settings-sidebar">
+    <div class="settings-brand">
+      <img src="icon.png" alt="">
+      <div><strong>设置</strong><span>WinNote 3.0</span></div>
+    </div>
+    <button class="settings-back" id="settingsBack" type="button">
+      <svg class="icon"><use href="#i-arrow-left"/></svg><span>返回备忘录</span>
+    </button>
+    <label class="settings-search">
+      <svg class="icon"><use href="#i-search"/></svg>
+      <input id="settingsSearch" type="text" placeholder="搜索设置" autocomplete="off" spellcheck="false">
+    </label>
+    <nav class="settings-nav" id="settingsNav">
+      <button class="active" data-settings-section="appearance" type="button"><svg class="icon"><use href="#i-palette"/></svg><span>外观</span></button>
+      <button data-settings-section="themes" type="button"><svg class="icon"><use href="#i-sparkles"/></svg><span>主题</span></button>
+      <button data-settings-section="data" type="button"><svg class="icon"><use href="#i-database"/></svg><span>数据与备份</span></button>
+      <button data-settings-section="privacy" type="button"><svg class="icon"><use href="#i-lock"/></svg><span>隐私与锁定</span></button>
+      <button data-settings-section="window" type="button"><svg class="icon"><use href="#i-window"/></svg><span>窗口</span></button>
+      <button data-settings-section="shortcuts" type="button"><svg class="icon"><use href="#i-settings"/></svg><span>快捷键</span></button>
+      <button data-settings-section="about" type="button"><svg class="icon"><use href="#i-info"/></svg><span>关于</span></button>
+    </nav>
+    <div class="settings-side-foot">设置会保存在当前数据文件夹</div>
+  </aside>
+
+  <main class="settings-main">
+    <header class="settings-header">
+      <div>
+        <h1>设置</h1>
+        <p>把外观、主题、数据和窗口行为调成你喜欢的样子。</p>
+      </div>
+      <button class="btn primary" id="settingsDone" type="button">完成</button>
+    </header>
+
+    <div class="settings-scroll" id="settingsScroll">
+      <section class="settings-section" data-settings-section="appearance" id="secAppearance">
+        <div class="settings-section-title">
+          <h2>外观</h2>
+          <p>主题、深浅、主题色、圆角和动画</p>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-card-head">
+            <div><h3>主题</h3><p>内置主题随 exe 一起打包；自定义主题可以从下方导入。</p></div>
+            <span class="setting-pill" id="activeThemeName">平面</span>
+          </div>
+          <div class="theme-grid" id="themeGrid"></div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-card-head"><div><h3>深浅模式</h3><p>每个数据文件夹可以单独保存。</p></div></div>
+          <div class="segmented" id="modeOptions">
+            <button data-mode="light" type="button"><svg class="icon"><use href="#i-sun"/></svg><span>浅色</span></button>
+            <button data-mode="dark" type="button"><svg class="icon"><use href="#i-moon"/></svg><span>深色</span></button>
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-card-head"><div><h3>主题色</h3><p>按钮、选中态和强调色都会跟着变。</p></div></div>
+          <div class="accent-grid" id="accentGrid"></div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-card-head"><div><h3>圆角</h3><p>从直角到超圆，也可以选苹果连续曲率。</p></div></div>
+          <div class="radius-grid" id="radiusGrid"></div>
+        </div>
+
+        <div class="setting-card setting-card-row">
+          <div><h3>界面动画</h3><p>关闭后所有过渡立即完成，适合远程桌面或低性能设备。</p></div>
+          <button class="switch" id="animToggle" type="button" role="switch" aria-checked="true"><i></i></button>
+        </div>
+      </section>
+
+      <section class="settings-section" data-settings-section="themes" id="secThemes">
+        <div class="settings-section-title">
+          <h2>主题</h2>
+          <p>内置主题之外，可以导入 .js 主题配置</p>
+        </div>
+        <div class="setting-card">
+          <div class="setting-card-head">
+            <div><h3>自定义主题</h3><p>文件放在当前数据文件夹的 <code>appearance</code> 目录，导入后立即生效。</p></div>
+            <div class="setting-head-actions">
+              <button class="btn ghost" id="btnOpenAppearance" type="button">打开目录</button>
+              <button class="btn ghost" id="btnImportThemeLibrary" type="button">导入 D:\app\appearance</button>
+              <button class="btn primary" id="btnImportTheme" type="button">导入 .js</button>
+            </div>
+          </div>
+          <div class="custom-theme-list" id="customThemeList"></div>
+          <p class="setting-note" id="appearancePath"></p>
+        </div>
+      </section>
+
+      <section class="settings-section" data-settings-section="data" id="secData">
+        <div class="settings-section-title">
+          <h2>数据与备份</h2>
+          <p>多个数据文件夹互相独立，旧文件夹不会被移动或删除</p>
+        </div>
+        <div class="setting-card">
+          <div class="setting-card-head">
+            <div><h3>数据文件夹</h3><p>每个档案有自己的笔记、图片、附件、主题和设置。</p></div>
+            <div class="setting-head-actions">
+              <button class="btn ghost" id="btnNewProfile" type="button">新建</button>
+              <button class="btn ghost" id="btnChooseProfile" type="button">选择已有</button>
+              <button class="btn ghost" id="btnRenameProfile" type="button">重命名</button>
+            </div>
+          </div>
+          <div class="profile-list" id="settingsProfileList"></div>
+          <p class="setting-note" id="settingsDataPath"></p>
+        </div>
+        <div class="setting-card setting-card-row">
+          <div><h3>打开当前数据文件夹</h3><p>notes.json、images、files、appearance 都在这里。</p></div>
+          <button class="btn ghost" id="btnOpenData" type="button">打开</button>
+        </div>
+      </section>
+
+      <section class="settings-section" data-settings-section="privacy" id="secPrivacy">
+        <div class="settings-section-title">
+          <h2>隐私与锁定</h2>
+          <p>笔记密码只保存在本机</p>
+        </div>
+        <div class="setting-card setting-card-row">
+          <div><h3>备忘录密码</h3><p id="privacyPasscodeText">未设置，可锁定单条笔记。</p></div>
+          <button class="btn ghost" id="btnPrivacyPasscode" type="button">设置</button>
+        </div>
+        <div class="setting-card">
+          <h3>本地优先</h3>
+          <p class="setting-note">WinNote 不联网、不上传。数据文件夹是分开存放，不代替整盘加密；敏感内容请使用单条笔记锁定。</p>
+        </div>
+      </section>
+
+      <section class="settings-section" data-settings-section="window" id="secWindow">
+        <div class="settings-section-title">
+          <h2>窗口</h2>
+          <p>最大化、拖动和设备兼容</p>
+        </div>
+        <div class="setting-card">
+          <div class="setting-card-head"><div><h3>最大化顶部安全边距</h3><p>任务栏 / PowerToys 顶栏等占用屏幕顶部时，留出空间避免挡住标题栏。</p></div><b id="insetValue">0 px</b></div>
+          <input class="setting-range" id="topInset" type="range" min="0" max="64" step="4" value="0">
+          <p class="setting-note">修改后如果窗口已最大化，会自动重新计算工作区。</p>
+        </div>
+        <div class="setting-card setting-card-row">
+          <div><h3>移动窗口</h3><p>如果标题栏被其它悬浮窗挡住，点这里后用鼠标拖动窗口。</p></div>
+          <button class="btn ghost" id="btnMoveWindow" type="button">开始移动</button>
+        </div>
+      </section>
+
+      <section class="settings-section" data-settings-section="shortcuts" id="secShortcuts">
+        <div class="settings-section-title"><h2>快捷键</h2><p>常用操作</p></div>
+        <div class="setting-card shortcut-list">
+          <div><span>新建备忘录</span><kbd>Ctrl N</kbd></div>
+          <div><span>全局快速新建</span><kbd>Ctrl Alt N</kbd></div>
+          <div><span>移动窗口</span><kbd>Ctrl Alt M</kbd></div>
+          <div><span>导入文件</span><kbd>Ctrl O</kbd></div>
+          <div><span>搜索</span><kbd>Ctrl F</kbd></div>
+          <div><span>立即保存</span><kbd>Ctrl S</kbd></div>
+          <div><span>关闭弹层 / 设置</span><kbd>Esc</kbd></div>
+        </div>
+      </section>
+
+      <section class="settings-section" data-settings-section="about" id="secAbout">
+        <div class="settings-section-title"><h2>关于</h2><p>WinNote 3.0.0</p></div>
+        <div class="about-card">
+          <img src="icon.png" alt="">
+          <div>
+            <h3>WinNote 备忘录</h3>
+            <p>本地优先的 Windows 桌面备忘录。WPF + WebView2，数据只保存在本机。</p>
+            <div class="about-meta"><span>版本 3.0.0</span><span>Windows 10 / 11</span><span>离线</span></div>
+          </div>
+        </div>
+        <div class="setting-card">
+          <h3>主题文件格式</h3>
+          <p class="setting-note">自定义主题是一个 .js 文件，调用 <code>WinNote.registerTheme({...})</code>，可以定义 light / dark 颜色表和可选 css。完整示例见 README。</p>
+        </div>
+      </section>
+    </div>
+  </main>
+</section>
+
+<div class="popover-layer hidden" id="popoverLayer"></div>
+<div class="print-root" id="printRoot"></div>
+<div class="toasts" id="toasts"></div>
+
+<div class="modal-layer hidden" id="modalLayer">
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<div class="modal-layer hidden" id="drawLayer">
+  <div class="draw-card">
+    <div class="draw-head">
+      <div>
+        <h3>手写涂鸦</h3>
+        <p>用鼠标或触控笔写画，插入后作为图片保存在笔记里</p>
+      </div>
+      <button class="icon-btn" id="drawClose" type="button" title="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="draw-body"><canvas id="drawCanvas"></canvas></div>
+    <div class="draw-tools">
+      <div class="draw-modes" id="drawModes">
+        <button class="draw-mode active" data-tool="pen" type="button">水笔</button>
+        <button class="draw-mode" data-tool="brush" type="button">毛笔</button>
+        <button class="draw-mode" data-tool="pencil" type="button">铅笔</button>
+        <button class="draw-mode" data-tool="eraser" type="button">橡皮</button>
+      </div>
+      <div class="pen-colors" id="penColors">
+        <button class="pen-color active" data-color="#1A1A1C" style="--pc:#1A1A1C" type="button" aria-label="黑色"></button>
+        <button class="pen-color" data-color="#E8402A" style="--pc:#E8402A" type="button" aria-label="红色"></button>
+        <button class="pen-color" data-color="#0A59F7" style="--pc:#0A59F7" type="button" aria-label="蓝色"></button>
+        <button class="pen-color" data-color="#21A45D" style="--pc:#21A45D" type="button" aria-label="绿色"></button>
+        <button class="pen-color" data-color="#FF9F0A" style="--pc:#FF9F0A" type="button" aria-label="橙色"></button>
+      </div>
+      <div class="pen-size">
+        <span>粗细</span>
+        <input id="drawWidth" type="range" min="1" max="30" step="0.5" value="3">
+        <b id="drawWidthLabel">3</b>
+      </div>
+      <button class="mini-btn" id="drawClear" type="button">清空</button>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="drawCancel" type="button">取消</button>
+      <button class="btn primary" id="drawInsert" type="button">插入笔记</button>
+    </div>
+  </div>
+</div>
+
+<script src="themes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
