@@ -1,6 +1,6 @@
 {
   "name": "winnote-linux",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "WinNote 3.0 Linux 版（备忘录）",
   "main": "electron/main.js",
   "author": {
@@ -29,7 +29,17 @@
       "ui-overrides/**/*",
       "appearance/**/*",
       "package.json",
-      "!**/*.map"
+      "!**/*.map",
+      "node_modules/tesseract.js/**",
+      "node_modules/tesseract.js-core/**",
+      "node_modules/zlibjs/**",
+      "node_modules/bmp-js/**",
+      "node_modules/idb-keyval/**",
+      "node_modules/is-url/**",
+      "node_modules/node-fetch/**",
+      "node_modules/regenerator-runtime/**",
+      "node_modules/wasm-feature-detect/**",
+      "node_modules/@tesseract.js-data/**"
     ],
     "linux": {
       "target": [
@@ -59,12 +69,26 @@
         "libuuid1",
         "libsecret-1-0"
       ]
-    }
+    },
+    "electronLanguages": [
+      "en-US",
+      "zh-CN"
+    ],
+    "asarUnpack": [
+      "node_modules/tesseract.js/**",
+      "node_modules/tesseract.js-core/**",
+      "node_modules/@tesseract.js-data/**"
+    ]
   },
   "devDependencies": {
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0"
   },
   "desktopName": "winnote.desktop",
-  "homepage": "https://github.com/WiseWang1013/WinNote"
+  "homepage": "https://github.com/WiseWang1013/WinNote",
+  "dependencies": {
+    "@tesseract.js-data/chi_sim": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "tesseract.js": "^7.0.0"
+  }
 }

@@ -12,7 +12,7 @@ WinNote 3.0 的 Linux 版（Electron + 复用原 `wwwroot` 前端）。
 | Phase 2 主题 + 设置页 | ✅ 性能四档、主题导入/删除/批量导入、设置页 8 个区块 |
 | Phase 3 附件 / 录音 / 导出 | ✅ 图片/文件/音频/视频附件、录音、TXT/Markdown/HTML/PDF 导出 |
 | Phase 4 导入 | 按用户要求跳过 |
-| Phase 5 OCR / 锁定 / 语音 | 待开始（打包已在 Phase 0 提前完成） |
+| Phase 5 OCR / 锁定 / 语音 | ✅ OCR、密码锁定；⚠️ 语音未提供（vosk 原生绑定在 Node 24 无法编译，且无麦克风） |
 
 ## 运行
 
@@ -37,6 +37,18 @@ npm start            # 开发模式
 ```bash
 npm test             # Phase 1 集成测试：load → 编辑 → 关窗 flush → 重启校验 → profile 切换
 ```
+
+## OCR 与密码锁定
+
+- OCR：内置 tesseract.js（chi_sim + eng，离线），设置里可切换语言
+- 密码锁定：PBKDF2-HMAC-SHA256 140000 次 + AES-256-GCM，与 Windows 版 payload 格式完全一致
+  （已用独立 Python 实现验证互通）
+- 语音：未提供。`vosk` 依赖的 `ffi-napi` 在 Node 24 下无法编译，测试机也无麦克风
+
+## 两个 deb 版本
+
+- `WinNote-Linux-amd64.deb`（完整，含 OCR，~142 MB）：GitHub
+- `WinNote-Linux-amd64-lite.deb`（无 OCR，~95 MB）：Gitee（100 MB 限制）
 
 ## 附件与导出
 

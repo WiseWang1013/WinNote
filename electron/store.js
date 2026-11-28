@@ -121,6 +121,14 @@ function settingsFromRaw(raw) {
   };
   settings.appearance = Object.assign(flat, isPlainObject(source.appearance) ? source.appearance : {});
   settings.hasPasscode = !!settings.lockHash;
+
+  // OCR 语言下拉框用（Windows 端由 OcrService 提供，这里给等价列表）
+  settings.ocrLanguages = [
+    { tag: 'zh-Hans-CN', name: '简体中文 + 英语' },
+    { tag: 'en-US', name: '英语' },
+  ];
+  if (!['zh-Hans-CN', 'en-US'].includes(settings.ocrLanguage)) settings.ocrLanguage = 'zh-Hans-CN';
+
   return settings;
 }
 

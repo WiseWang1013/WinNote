@@ -4,3 +4,5 @@ build/out/
 build/*.AppImage
 *.log
 *.broken-*
+build/out-lite/
+build/out*/

@@ -18,6 +18,7 @@ const MAX_ATTACH_BYTES = 512 * 1024 * 1024;
 
 const { DataStore } = require('./store');
 const { resolveTier, describe } = require('./perf');
+const NoteCrypto = require('./crypto');
 
 let store = null;
 let recorder = { process: null };
@@ -220,6 +221,61 @@ async function runExport(win, title, ext, filterName, writer) {
   if (!target) return null;
   await writer(target);
   return { path: target };
+}
+
+
+/* ---------- OCR（tesseract.js，离线） ---------- */
+
+let ocrWorker = null;
+let ocrWorkerLang = '';
+
+function ocrLangFor(tag) {
+  const value = String(tag || '').toLowerCase();
+  if (value.startsWith('en') && !value.includes('zh')) return 'eng';
+  return 'chi_sim+eng';
+}
+
+function appResourcePath(...parts) {
+  const base = app.isPackaged ? path.join(process.resourcesPath, 'app.asar.unpacked') : path.join(__dirname, '..');
+  return path.join(base, ...parts);
+}
+
+async function ensureTessData() {
+  const target = path.join(app.getPath('userData'), 'tessdata');
+  await fs.promises.mkdir(target, { recursive: true });
+  const sources = [
+    ['chi_sim', appResourcePath('node_modules', '@tesseract.js-data', 'chi_sim', '4.0.0', 'chi_sim.traineddata.gz')],
+    ['eng', appResourcePath('node_modules', '@tesseract.js-data', 'eng', '4.0.0', 'eng.traineddata.gz')],
+  ];
+  for (const [lang, source] of sources) {
+    const dest = path.join(target, `${lang}.traineddata.gz`);
+    if (fs.existsSync(dest)) continue;
+    try {
+      if (!fs.existsSync(source)) throw new Error('缺少语言数据 ' + lang);
+      await fs.promises.copyFile(source, dest);
+    } catch (error) {
+      throw new Error('OCR 语言数据缺失：' + (error && error.message));
+    }
+  }
+  return target;
+}
+
+async function getOcrWorker(lang) {
+  if (ocrWorker && ocrWorkerLang === lang) return ocrWorker;
+  if (ocrWorker) {
+    try { await ocrWorker.terminate(); } catch {}
+    ocrWorker = null;
+  }
+  const langPath = await ensureTessData();
+  const { createWorker } = require('tesseract.js');
+  ocrWorker = await createWorker(lang, 1, {
+    langPath,
+    cachePath: path.join(app.getPath('userData'), 'tess-cache'),
+    gzip: true,
+    logger: () => {},
+  });
+  ocrWorkerLang = lang;
+  return ocrWorker;
 }
 
 const handlers = {
@@ -501,12 +557,107 @@ table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px 8px}
   },
 
   exportDocx: () => null,
-  ocr: () => null,
-  voiceStart: () => null,
-  voiceStop: () => null,
-  lockNote: () => null,
-  unlockNote: () => null,
-  setPasscode: () => null,
+
+  ocr: async (payload = {}) => {
+    const name = path.basename(String(payload.file || ''));
+    const file = path.join(imagesDir(), name);
+    if (!name || !fs.existsSync(file)) throw new Error('找不到图片：' + name);
+
+    const settings = await store.readSettings(activeDir());
+    const lang = ocrLangFor(settings.ocrLanguage);
+    const worker = await getOcrWorker(lang);
+    const { data } = await worker.recognize(file);
+    return { text: String((data && data.text) || '').trim(), lang };
+  },
+  // 语音：当前构建不含离线识别引擎。原因：vosk 依赖 ffi-napi，在 Node 24 下无法编译；
+  // 本机也没有可用麦克风。留清晰的错误信息，避免前端只看到“操作超时”。
+  voiceStart: async () => {
+    throw new Error('当前 Linux 构建未包含离线语音引擎（Vosk 的 ffi-napi 绑定在 Node 24 下无法编译），且本机无可用麦克风。可用路线：vosk-browser(WASM) 或 whisper.cpp。');
+  },
+  voiceStop: async () => {
+    throw new Error('语音识别未启用');
+  },
+  setPasscode: async (payload = {}) => {
+    const newPasscode = String(payload.newPasscode || '');
+    const oldPasscode = String(payload.oldPasscode || '');
+    if (newPasscode.length < 4) throw new Error('备忘录密码至少需要 4 位。');
+
+    const settings = await store.readSettings(activeDir());
+    if (settings.lockHash) {
+      if (!NoteCrypto.verify(oldPasscode, settings.lockSalt, settings.lockHash)) throw new Error('原密码不正确。');
+      const notes = await store.readNotes(activeDir());
+      if (notes.some((note) => note.locked)) throw new Error('请先解锁所有已锁定的备忘录，再修改密码。');
+    }
+
+    const { salt, hash } = NoteCrypto.createPasscode(newPasscode);
+    await store.patchSettings(activeDir(), { lockSalt: salt, lockHash: hash });
+    return { hasPasscode: true };
+  },
+
+  lockNote: async (payload = {}) => {
+    const settings = await store.readSettings(activeDir());
+    if (!settings.lockSalt || !NoteCrypto.verify(payload.passcode, settings.lockSalt, settings.lockHash)) {
+      throw new Error('密码不正确。');
+    }
+
+    const notes = await store.readNotes(activeDir());
+    const note = notes.find((item) => item.id === payload.noteId && !item.deleted);
+    if (!note) throw new Error('找不到这条备忘录。');
+    if (note.locked) throw new Error('这条备忘录已经锁定了。');
+
+    note.lockedPayload = NoteCrypto.encrypt(
+      {
+        title: note.title,
+        html: note.html,
+        text: note.text,
+        tags: note.tags,
+        images: note.images,
+        files: note.files,
+      },
+      payload.passcode,
+      settings.lockSalt
+    );
+    note.locked = true;
+    note.title = '';
+    note.html = '';
+    note.text = '';
+    note.tags = [];
+    note.images = [];
+    note.files = [];
+    note.updatedAt = new Date().toISOString();
+    await store.writeNotes(activeDir(), notes);
+    return note;
+  },
+
+  unlockNote: async (payload = {}) => {
+    const settings = await store.readSettings(activeDir());
+    if (!settings.lockSalt || !NoteCrypto.verify(payload.passcode, settings.lockSalt, settings.lockHash)) {
+      throw new Error('密码不正确。');
+    }
+
+    const notes = await store.readNotes(activeDir());
+    const note = notes.find((item) => item.id === payload.noteId);
+    if (!note) throw new Error('找不到这条备忘录。');
+    if (!note.locked || !note.lockedPayload) throw new Error('这条备忘录没有被锁定。');
+
+    const content = NoteCrypto.decrypt(note.lockedPayload, payload.passcode, settings.lockSalt);
+    note.title = content.title || '';
+    note.html = content.html || '';
+    note.text = content.text || '';
+    note.tags = Array.isArray(content.tags) ? content.tags : [];
+    note.images = Array.isArray(content.images) ? content.images : [];
+    note.files = Array.isArray(content.files) ? content.files : [];
+    note.locked = false;
+    note.lockedPayload = null;
+    note.updatedAt = new Date().toISOString();
+    await store.writeNotes(activeDir(), notes);
+    return note;
+  },
+
+  setOcrLanguage: async (payload = {}) => {
+    await store.patchSettings(activeDir(), { ocrLanguage: payload.language || 'zh-Hans-CN' });
+    return {};
+  },
 };
 
 async function installBridge(options = {}) {
