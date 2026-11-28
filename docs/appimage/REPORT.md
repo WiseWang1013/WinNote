@@ -21,7 +21,7 @@
 6. 字体覆盖生效：`Noto Sans CJK SC` 排在最前
 7. `app.asar` 里的 `appearance.local` 协议正常，主题能加载
 
-截图：`01-appimage-running.png`（重启后读回笔记）、`02-appimage-new-note.png`（新建保存后的界面）、`03-rebuilt-original-theme.png`（改名重建后的最终包）。
+截图：`01-appimage-running.png`（重启后读回笔记）、`02-appimage-settings.png`（打包版里的设置页，35 个主题卡片全在）。
 
 ## 两个必须知道的坑
 
