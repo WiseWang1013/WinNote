@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "test": "bash test/run-phase1.sh",
-    "build": "electron-builder --linux AppImage",
+    "build": "electron-builder --linux AppImage && node scripts/postbuild.js",
     "build:dir": "electron-builder --linux dir"
   },
   "build": {

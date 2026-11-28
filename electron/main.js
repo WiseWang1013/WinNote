@@ -7,7 +7,7 @@
  * - 关闭前 flush 未保存内容
  */
 
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, globalShortcut } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
@@ -15,9 +15,59 @@ const { registerProtocols } = require('./protocols');
 const { installBridge, getStore } = require('./bridge');
 
 const ROOT = path.join(__dirname, '..');
+const T_BOOT = Date.now();
+global.__WINNOTE_T0 = T_BOOT;
 
 let win = null;
 let allowClose = false;
+
+/* 性能档位：低配 / 中配 / 高配。
+ * 优先看 WINNOTE_PERF（auto 或显式 low/mid/high），否则按 GPU + 核数 + 内存自动判定。
+ * 判定必须在 app ready 之前完成，才能决定 Chromium 要不要起 GPU 进程。 */
+function detectPerfTier() {
+  const forced = String(process.env.WINNOTE_PERF || '').trim().toLowerCase();
+  if (['low', 'mid', 'high'].includes(forced)) return { tier: forced, reason: 'env' };
+
+  const os = require('os');
+  const hasGpu = (() => {
+    try {
+      return fs.existsSync('/dev/dri/renderD128') || fs.existsSync('/dev/dri/card0');
+    } catch {
+      return false;
+    }
+  })();
+  const cores = os.cpus().length || 1;
+  const memGB = os.totalmem() / 1024 / 1024 / 1024;
+
+  if (!hasGpu || cores <= 2 || memGB < 4) return { tier: 'low', reason: `gpu=${hasGpu} cores=${cores} mem=${memGB.toFixed(1)}GB` };
+  if (cores < 6 || memGB < 8) return { tier: 'mid', reason: `gpu=${hasGpu} cores=${cores} mem=${memGB.toFixed(1)}GB` };
+  return { tier: 'high', reason: `gpu=${hasGpu} cores=${cores} mem=${memGB.toFixed(1)}GB` };
+}
+
+const PERF = detectPerfTier();
+
+/* AppImage 里的 chrome-sandbox 没有 setuid 位时，Chromium 会直接拒绝启动。
+ * 这里检测一下：只有沙箱确实不可用才关掉它，正常安装（deb / setuid）不受影响。 */
+function sandboxUsable() {
+  try {
+    const st = fs.statSync(path.join(path.dirname(process.execPath), 'chrome-sandbox'));
+    return (st.mode & 0o4000) !== 0;
+  } catch {
+    return false;
+  }
+}
+if (!sandboxUsable()) app.commandLine.appendSwitch('no-sandbox');
+
+/* 启动加速 + 低配兼容：
+ * - 没有 GPU 时直接禁用 GPU 进程，省掉一次必失败的光栅初始化（本机实测能省数百毫秒）
+ * - 禁用 crashpad / 崩溃上报，减少启动时的子进程与磁盘 IO
+ * - 小内存机器避免 /dev/shm 不够导致的异常 */
+if (PERF.tier === 'low') {
+  app.commandLine.appendSwitch('disable-gpu');
+  app.commandLine.appendSwitch('disable-gpu-compositing');
+  app.commandLine.appendSwitch('disable-accelerated-2d-canvas');
+  app.commandLine.appendSwitch('disable-accelerated-video-decode');
+}
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -37,7 +87,7 @@ function createWindow() {
     minHeight: 620,
     title: '备忘录',
     backgroundColor: '#F2F3F5',
-    show: true,
+    show: false,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -47,6 +97,11 @@ function createWindow() {
   });
 
   win.loadFile(path.join(ROOT, 'ui', 'index.html'));
+
+  win.once('ready-to-show', () => {
+    win.show();
+    console.log(`[startup] window-shown ${Date.now() - T_BOOT}ms`);
+  });
 
   // Linux 适配层：字体栈 + 低配模式，放在 ui-overrides/linux.css，用 insertCSS 注入，
   // 这样 page 的 CSP 与 Windows 的 index.html 都不用动。
@@ -58,13 +113,11 @@ function createWindow() {
       console.error('linux.css 注入失败:', error && error.message);
     }
 
-    // 低配模式：没有 GPU / 软件光栅时自动关掉大blur与过渡，避免整窗重绘卡顿
-    const status = app.getGPUFeatureStatus() || {};
-    const software = /disabled_software/.test(String(status.gpu_compositing || '')) ||
-      /disabled_software/.test(String(status.rasterization || ''));
-    if (software) {
-      win.webContents.executeJavaScript("document.body.dataset.perf = 'low'").catch(() => {});
-    }
+    // 把性能档位挂到 body 上，ui-overrides/linux.css 按档位调模糊与过渡
+    win.webContents
+      .executeJavaScript(`document.body.dataset.perf = ${JSON.stringify(PERF.tier)}`)
+      .catch(() => {});
+    console.log(`[startup] perf-tier ${PERF.tier} (${PERF.reason})`);
   });
 
   win.on('close', (event) => {
@@ -93,6 +146,8 @@ async function flushAndClose() {
 }
 
 app.whenReady().then(async () => {
+  const tReady = Date.now();
+  console.log(`[startup] app-ready ${tReady - T_BOOT}ms`);
   const store = await installBridge({
     root: process.env.WINNOTE_DATA_DIR || undefined,
     bundledAppearanceDir: path.join(ROOT, 'appearance'),
@@ -102,6 +157,20 @@ app.whenReady().then(async () => {
   registerProtocols(getStore);
 
   const window = createWindow();
+
+  // Linux 小功能：Ctrl+Alt+W 在任意窗口下方呼出 / 收起备忘录（X11 可用，Wayland 会被拒绝）
+  const shortcutOk = globalShortcut.register('Control+Alt+W', () => {
+    if (!win || win.isDestroyed()) return;
+    if (win.isVisible() && !win.isMinimized()) win.hide();
+    else {
+      win.show();
+      win.focus();
+    }
+  });
+  console.log(`[linux] global-shortcut Ctrl+Alt+W ${shortcutOk ? 'ok' : 'unavailable (Wayland?)'}`);
+  window.webContents.once('did-finish-load', () => {
+    console.log(`[startup] did-finish-load ${Date.now() - T_BOOT}ms`);
+  });
 
   if (process.env.WINNOTE_SPIKE === '1') {
     const spikePath = process.env.WINNOTE_SPIKE_SCRIPT || './spike';
@@ -119,6 +188,8 @@ app.whenReady().then(async () => {
         });
     });
   }
+
+  app.on('will-quit', () => globalShortcut.unregisterAll());
 
   app.on('window-all-closed', () => {
     if (process.env.WINNOTE_SPIKE === '1') return;

@@ -31,3 +31,14 @@ body[data-perf="low"] * {
   -webkit-backdrop-filter: none !important;
   transition-duration: 0ms !important;
 }
+
+/* 中配：保留玻璃质感但削弱模糊半径，过渡动画保留但缩短 */
+body[data-perf="mid"] {
+  --glass-blur: 10px;
+}
+
+body[data-perf="mid"] * {
+  transition-duration: 90ms !important;
+}
+
+/* 高配：完全交给主题自己的设置，这里不覆盖 */

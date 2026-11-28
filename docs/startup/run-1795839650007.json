@@ -1,0 +1,57 @@
+{
+  "readyMs": 1908,
+  "sinceSpike": 502,
+  "bodyReady": true,
+  "metrics": {
+    "domContentLoaded": 657,
+    "loadEvent": 657,
+    "paints": [
+      {
+        "name": "first-paint",
+        "t": 940
+      },
+      {
+        "name": "first-contentful-paint",
+        "t": 940
+      }
+    ],
+    "slowest": [
+      {
+        "name": "acrylic.js?v=1795839649629",
+        "dur": 160,
+        "start": 896
+      },
+      {
+        "name": "aero.js?v=1795839649790",
+        "dur": 10,
+        "start": 1057
+      },
+      {
+        "name": "coffee.js?v=1795839649820",
+        "dur": 6,
+        "start": 1087
+      },
+      {
+        "name": "firefox.js?v=1795839649838",
+        "dur": 6,
+        "start": 1105
+      },
+      {
+        "name": "morandi.js?v=1795839649891",
+        "dur": 6,
+        "start": 1158
+      },
+      {
+        "name": "retro-vintage.js?v=1795839649924",
+        "dur": 6,
+        "start": 1191
+      }
+    ],
+    "resourceCount": 31,
+    "scripts": 0
+  },
+  "gpu": {
+    "gpu_compositing": "disabled_software",
+    "rasterization": "disabled_software"
+  }
+}

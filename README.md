@@ -45,22 +45,33 @@ npm run build        # 产出 build/out/WinNote-<version>-x86_64.AppImage
 npm run build:dir    # 只产出未打包目录 build/out/linux-unpacked
 ```
 
-### 运行 AppImage 的两个坑
+### 怎么启动（不要直接双击 AppImage）
 
-1. **FUSE**：Ubuntu 24.04 / 26.04 默认没有 `libfuse2`，直接双击会报
-   `dlopen(): error loading libfuse.so.2`。装 `libfuse2` 即可，或临时这样跑：
+产物目录里给了一个启动器，**双击 `WinNote.sh`**（或 `WinNote.desktop`）就行：
 
-   ```bash
-   ./WinNote-1.0.0-x86_64.AppImage --appimage-extract-and-run
-   ```
+- 系统有 `libfuse2` → 直接挂载 AppImage，最快
+- 没有 `libfuse2`（Ubuntu 24.04+ 默认没有）→ 自动解压到 `~/.cache/winnote-appimage/`，只解一次，之后复用
+- AppImage 里的 `chrome-sandbox` 没有 setuid 位 → 程序自动检测并关闭沙箱；装成 deb 时会保持启用
 
-2. **沙箱**：AppImage 里 `chrome-sandbox` 没有 setuid 位，内核会拒绝
+手工跑也可以：
 
-   ```bash
-   ./WinNote-1.0.0-x86_64.AppImage --no-sandbox
-   ```
+```bash
+./WinNote.sh                       # 推荐
+./WinNote-1.0.0-x86_64.AppImage --appimage-extract-and-run   # 等价，但不缓存
+```
 
-   长期方案是把 AppImage 安装到系统（用 AppImageLauncher 之类），或者改成 deb 包由包管理器设置 setuid。
+### 性能档位
+
+启动时按 `GPU + CPU 核数 + 内存` 自动选低配 / 中配 / 高配，写进 `body[data-perf]`，
+由 `ui-overrides/linux.css` 调整模糊半径与过渡。也可以强制指定：
+
+```bash
+WINNOTE_PERF=mid ./WinNote.sh
+```
+
+### Linux 小功能
+
+- `Ctrl+Alt+W`：任意窗口下呼出 / 收起备忘录（X11 可用，Wayland 会被系统拒绝，日志里会写 unavailable）
 
 ## 目录
 

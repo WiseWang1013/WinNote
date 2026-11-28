@@ -1,0 +1,57 @@
+{
+  "readyMs": 2376,
+  "sinceSpike": 763,
+  "bodyReady": true,
+  "metrics": {
+    "domContentLoaded": 530,
+    "loadEvent": 724,
+    "paints": [
+      {
+        "name": "first-paint",
+        "t": 1860
+      },
+      {
+        "name": "first-contentful-paint",
+        "t": 1980
+      }
+    ],
+    "slowest": [
+      {
+        "name": "acrylic.js?v=1795839644487",
+        "dur": 469,
+        "start": 1292
+      },
+      {
+        "name": "aero.js?v=1795839644980",
+        "dur": 36,
+        "start": 1785
+      },
+      {
+        "name": "firefox.js?v=1795839645060",
+        "dur": 20,
+        "start": 1865
+      },
+      {
+        "name": "dark-pro.js?v=1795839645051",
+        "dur": 7,
+        "start": 1857
+      },
+      {
+        "name": "minimalist-flat.js?v=1795839645107",
+        "dur": 7,
+        "start": 1912
+      },
+      {
+        "name": "anime-manga.js?v=1795839645018",
+        "dur": 4,
+        "start": 1823
+      }
+    ],
+    "resourceCount": 31,
+    "scripts": 0
+  },
+  "gpu": {
+    "gpu_compositing": "disabled_software",
+    "rasterization": "disabled_software"
+  }
+}
