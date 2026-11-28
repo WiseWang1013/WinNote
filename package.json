@@ -1,6 +1,6 @@
 {
   "name": "winnote-linux",
-  "version": "1.0.0",
+  "version": "3.0.1",
   "description": "WinNote 3.0 Linux 版（备忘录）",
   "main": "electron/main.js",
   "author": {

@@ -27,6 +27,8 @@ const NOTE_DEFAULTS = {
   pinned: false,
   deleted: false,
   deletedAt: null,
+  archived: false,
+  archivedAt: null,
   images: [],
   tags: [],
   files: [],
