@@ -50,6 +50,33 @@ npm test             # Phase 1 集成测试：load → 编辑 → 关窗 flush �
 - `WinNote-Linux-amd64.deb`（完整，含 OCR，~142 MB）：GitHub
 - `WinNote-Linux-amd64-lite.deb`（无 OCR，~95 MB）：Gitee（100 MB 限制）
 
+## 四种安装/运行方式
+
+| 方式 | 需要 root | 适用 |
+| --- | --- | --- |
+| deb | 是（`sudo apt install ./xxx.deb`） | 常规 Ubuntu 安装 |
+| AppImage | 否 | 单文件、免安装 |
+| 便携 tar.xz | 否 | 解压即用，可放 U 盘 |
+| 自解压 .sh | 否 | 单个文件，双击/执行即可 |
+
+### 免 root 运行（deb 装不上时用这个）
+
+```bash
+# 方案 A：自解压脚本，首次运行解压到 ~/.local/share/WinNote/portable-<版本>
+chmod +x WinNote-Linux-x86_64-portable.sh
+./WinNote-Linux-x86_64-portable.sh
+
+# 方案 B：解压后直接跑
+tar -xJf WinNote-Linux-x86_64-portable.tar.xz
+./app/WinNote.sh
+
+# 方案 C：注册到应用菜单（仍然不需要 root）
+./install-user.sh WinNote-Linux-x86_64-portable.tar.xz
+```
+
+如果 `sudo apt install ./xxx.deb` 报认证失败，通常是没有 sudo 权限、密码没通过、
+或缺少依赖；这三条都不需要 root。
+
 ## 附件与导出
 
 - 图片：选择或粘贴，写入 `images/`，以 `https://media.local/` 显示
