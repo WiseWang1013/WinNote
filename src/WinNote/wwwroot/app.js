@@ -198,6 +198,7 @@ function cacheDom() {
     'titleInput', 'tagRow', 'body', 'toolbar', 'btnVoice', 'btnInsert', 'voiceBar',
     'voiceTitle', 'voiceHypo', 'voiceStop', 'recordBar', 'recordTime', 'recordStop',
     'popoverLayer', 'toasts', 'modalLayer', 'modalCard', 'drawLayer',
+    'progressLayer', 'progressTitle', 'progressText', 'progressFill',
     'drawClose', 'drawCanvas', 'penColors', 'drawModes', 'drawWidth', 'drawWidthLabel', 'drawClear',
     'drawCancel', 'drawInsert', 'printRoot',
   ];
@@ -1966,6 +1967,40 @@ function showModal(html) {
   dom.modalLayer.classList.remove('hidden');
 }
 
+let progressStartedAt = 0;
+let progressToken = 0;
+
+function showProgress(title, text) {
+  if (!dom.progressLayer) return Promise.resolve();
+  progressToken += 1;
+  progressStartedAt = performance.now();
+  dom.progressTitle.textContent = title || '正在处理';
+  dom.progressText.textContent = text || '请稍等，正在处理较长的加密任务…';
+  dom.progressLayer.classList.remove('hidden');
+  // 给浏览器两帧时间先把进度层画出来，再进入会阻塞的加密/解密调用。
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  });
+}
+
+function updateProgress(text) {
+  if (dom.progressText && text) dom.progressText.textContent = text;
+}
+
+function hideProgress(immediate = false) {
+  if (!dom.progressLayer) return;
+  if (immediate) {
+    dom.progressLayer.classList.add('hidden');
+    return;
+  }
+  const token = progressToken;
+  const remaining = Math.max(0, 650 - (performance.now() - progressStartedAt));
+  setTimeout(() => {
+    // 如果期间又开始了下一次进度（例如密码输错后重试），不要误关新的进度层。
+    if (token === progressToken) dom.progressLayer.classList.add('hidden');
+  }, remaining);
+}
+
 function promptFields({ title, message = '', fields, okText = '确定', danger = false }) {
   return new Promise((resolve) => {
     state.modalResolve = resolve;
@@ -2368,12 +2403,15 @@ async function unlockVault(data) {
     }
 
     try {
+      await showProgress('正在解锁私密文件夹', '正在校验密码，并解密 notes.json 和附件…');
       const unlocked = await call('unlockProfile', { password: values.password });
+      hideProgress();
       closeModal(false);
       await applyProfileData(unlocked);
       toast('私密数据文件夹已解锁');
       return;
     } catch (error) {
+      hideProgress(true);
       toast('解锁失败：' + error.message, 'error');
     }
   }
@@ -2410,14 +2448,17 @@ async function createPrivateProfile() {
   }
 
   try {
+    await showProgress('正在创建私密文件夹', '正在生成密钥，并把笔记、图片和附件加密…');
     const data = await call('createPrivateProfile', {
       name: values.name,
       password: values.password,
     });
+    hideProgress();
     closeModal(false);
     await applyProfileData(data);
     toast('已创建私密数据文件夹');
   } catch (error) {
+    hideProgress(true);
     toast('创建失败：' + error.message, 'error');
   }
 }
@@ -2439,13 +2480,16 @@ async function lockPrivateProfile() {
 
   try {
     await flushSave();
+    await showProgress('正在锁定私密文件夹', '正在加密笔记、图片和附件，并清理临时解密目录…');
     const data = await call('lockProfile');
+    hideProgress();
     state.vault = data.vault || { isPrivate: true, locked: true };
     closeModal(false);
     showVaultLockedState();
     if (state.settingsOpen) renderSettingsPage();
     toast('已锁定私密数据文件夹');
   } catch (error) {
+    hideProgress(true);
     toast('锁定失败：' + error.message, 'error');
   }
 }
@@ -2529,11 +2573,14 @@ async function openTransferDialog() {
 
     importButton.disabled = true;
     try {
+      await showProgress('正在导入笔记', '正在复制所选笔记及其附件，目标为私密文件夹时会重新加密…');
       const result = await call('importProfileNotes', { sourceId, password, noteIds });
+      hideProgress();
       closeModal(false);
       await applyProfileData(result.data);
       toast(`已导入 ${result.added} 条笔记`);
     } catch (error) {
+      hideProgress(true);
       importButton.disabled = false;
       toast('导入失败：' + error.message, 'error');
     }
