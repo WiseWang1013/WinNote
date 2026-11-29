@@ -10,6 +10,7 @@ public sealed class ProfileInfo
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public string Path { get; set; } = "";
+    public bool Private { get; set; }
 }
 
 public sealed class ProfileDocument
@@ -46,7 +47,7 @@ public sealed class ProfileStore
         return profile;
     }
 
-    public ProfileInfo Add(string name, string? path = null)
+    public ProfileInfo Add(string name, string? path = null, bool isPrivate = false)
     {
         name = string.IsNullOrWhiteSpace(name) ? "新数据文件夹" : name.Trim();
         path = string.IsNullOrWhiteSpace(path)
@@ -59,6 +60,7 @@ public sealed class ProfileStore
             Id = "p_" + Guid.NewGuid().ToString("N")[..10],
             Name = UniqueName(name),
             Path = path,
+            Private = isPrivate,
         };
         Profiles.Add(profile);
         ActiveId = profile.Id;

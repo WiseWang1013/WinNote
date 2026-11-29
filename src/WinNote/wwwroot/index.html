@@ -371,6 +371,7 @@
             <div><h3>数据文件夹</h3><p>每个档案有自己的笔记、图片、附件、主题和设置。</p></div>
             <div class="setting-head-actions">
               <button class="btn ghost" id="btnNewProfile" type="button">新建</button>
+              <button class="btn ghost" id="btnNewPrivateProfile" type="button">新建私密</button>
               <button class="btn ghost" id="btnChooseProfile" type="button">选择已有</button>
               <button class="btn ghost" id="btnRenameProfile" type="button">重命名</button>
             </div>
@@ -381,6 +382,14 @@
         <div class="setting-card setting-card-row">
           <div><h3>打开当前数据文件夹</h3><p>notes.json、images、files、appearance 都在这里。</p></div>
           <button class="btn ghost" id="btnOpenData" type="button">打开</button>
+        </div>
+        <div class="setting-card setting-card-row">
+          <div><h3>当前私密文件夹</h3><p id="vaultStatusText">当前是普通数据文件夹。</p></div>
+          <button class="btn ghost" id="btnLockProfile" type="button">锁定</button>
+        </div>
+        <div class="setting-card setting-card-row">
+          <div><h3>跨数据文件夹传输</h3><p>从另一个数据文件夹选择笔记，复制到当前文件夹；私密目标会自动加密。</p></div>
+          <button class="btn ghost" id="btnTransferNotes" type="button">选择笔记</button>
         </div>
       </section>
 

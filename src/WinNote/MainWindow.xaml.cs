@@ -187,28 +187,7 @@ public partial class MainWindow : Window
             switch (message.Cmd)
             {
                 case "load":
-                    Reply(message, new
-                    {
-                        notes = _store.Notes,
-                        settings = new
-                        {
-                            theme = _theme,
-                            folders = _store.Settings.Folders,
-                            hasPasscode = _store.HasPasscode,
-                            ocrLanguage = EnsureOcrLanguage(),
-                            ocrLanguages = OcrService.AvailableLanguages(),
-                            appearance = BuildAppearancePayload(),
-                            customThemes = ListCustomThemes(),
-                            appearanceDir = _store.AppearanceDir,
-                        },
-                        profile = new
-                        {
-                            id = _profiles.ActiveId,
-                            name = _profiles.Active.Name,
-                            path = _profiles.Active.Path,
-                            profiles = _profiles.Profiles,
-                        },
-                    });
+                    Reply(message, BuildDataPayload());
                     break;
 
                 case "saveNotes":
@@ -369,8 +348,52 @@ public partial class MainWindow : Window
                 case "switchProfile":
                 {
                     var id = PayloadString(payload, "id") ?? "";
+                    var password = PayloadString(payload, "password") ?? "";
                     var profile = _profiles.SetActive(id);
                     _store.SwitchTo(profile.Path);
+                    if (_store.IsPrivate && _store.IsLocked && !string.IsNullOrEmpty(password))
+                    {
+                        _store.Unlock(password);
+                    }
+                    _theme = _store.Theme;
+                    _importer = new ImportService(_store.ImagesDir);
+                    ApplyTheme(_theme);
+                    RemapMediaHosts();
+                    Reply(message, BuildDataPayload());
+                    break;
+                }
+
+                case "unlockProfile":
+                {
+                    var password = PayloadString(payload, "password") ?? "";
+                    _store.Unlock(password);
+                    _theme = _store.Theme;
+                    _importer = new ImportService(_store.ImagesDir);
+                    ApplyTheme(_theme);
+                    RemapMediaHosts();
+                    Reply(message, BuildDataPayload());
+                    break;
+                }
+
+                case "lockProfile":
+                {
+                    _store.Lock();
+                    Reply(message, BuildDataPayload());
+                    break;
+                }
+
+                case "createPrivateProfile":
+                {
+                    var name = PayloadString(payload, "name") ?? "私密数据文件夹";
+                    var password = PayloadString(payload, "password") ?? "";
+                    if (password.Length < 4)
+                    {
+                        throw new InvalidOperationException("私密文件夹密码至少 4 位。");
+                    }
+
+                    var profile = _profiles.Add(name, null, true);
+                    _store.SwitchTo(profile.Path);
+                    _store.EnablePrivate(password);
                     _theme = _store.Theme;
                     _importer = new ImportService(_store.ImagesDir);
                     ApplyTheme(_theme);
@@ -1176,6 +1199,11 @@ public partial class MainWindow : Window
                 path = _profiles.Active.Path,
                 profiles = _profiles.Profiles,
             },
+            vault = new
+            {
+                isPrivate = _store.IsPrivate,
+                locked = _store.IsLocked,
+            },
         };
     }
 
@@ -1486,6 +1514,15 @@ public partial class MainWindow : Window
         catch
         {
             // ignored
+        }
+
+        try
+        {
+            _store.Seal();
+        }
+        catch
+        {
+            // ignored: 关闭时不要因为私密文件夹同步失败阻止退出
         }
 
         _allowClose = true;

@@ -1,4 +1,4 @@
-/* ============ 基础与主题 ============ */
+﻿/* ============ 鍩虹涓庝富棰?============ */
 :root {
   --bg: #F2F3F5;
   --panel: #FFFFFF;
@@ -79,7 +79,7 @@ button {
   white-space: nowrap;
 }
 
-/* 苹果式连续曲率圆角（Chromium 157+ 支持；不支持时回退为普通圆角） */
+/* 鑻规灉寮忚繛缁洸鐜囧渾瑙掞紙Chromium 157+ 鏀寔锛涗笉鏀寔鏃跺洖閫€涓烘櫘閫氬渾瑙掞級 */
 .brand-logo,
 .new-note-btn,
 .import-btn,
@@ -102,7 +102,6 @@ button {
 .count-pill,
 .mini-btn,
 figure.img {
-  corner-shape: superellipse(4);
 }
 
 button:focus-visible, input:focus-visible, [contenteditable]:focus-visible {
@@ -159,7 +158,7 @@ button:focus-visible, input:focus-visible, [contenteditable]:focus-visible {
 }
 ::-webkit-scrollbar-thumb:hover { background: var(--text-3); background-clip: content-box; }
 
-/* ============ 布局 ============ */
+/* ============ 甯冨眬 ============ */
 .app {
   display: flex;
   height: 100vh;
@@ -168,7 +167,7 @@ button:focus-visible, input:focus-visible, [contenteditable]:focus-visible {
   animation: appIn .25s ease;
 }
 
-/* ============ 左侧栏 ============ */
+/* ============ 宸︿晶鏍?============ */
 .sidebar {
   width: 236px;
   flex: none;
@@ -360,7 +359,7 @@ button:focus-visible, input:focus-visible, [contenteditable]:focus-visible {
   white-space: nowrap;
 }
 
-/* ============ 笔记列表 ============ */
+/* ============ 绗旇鍒楄〃 ============ */
 .list-pane {
   width: 318px;
   flex: none;
@@ -546,7 +545,7 @@ button:focus-visible, input:focus-visible, [contenteditable]:focus-visible {
 .mini-btn.danger { color: var(--danger); }
 .mini-btn.danger:hover { background: var(--danger-soft); }
 
-/* ============ 空状态 ============ */
+/* ============ 绌虹姸鎬?============ */
 .list-empty {
   flex: 1;
   display: flex;
@@ -600,7 +599,7 @@ button:focus-visible, input:focus-visible, [contenteditable]:focus-visible {
 }
 .primary-btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
 
-/* ============ 编辑区 ============ */
+/* ============ 缂栬緫鍖?============ */
 .editor-pane {
   flex: 1;
   min-width: 0;
@@ -827,7 +826,7 @@ body[data-theme="dark"] .body code { background: rgba(255, 255, 255, .09); }
   opacity: .8;
 }
 
-/* 待办 */
+/* 寰呭姙 */
 .todo-item {
   display: flex;
   align-items: flex-start;
@@ -875,7 +874,7 @@ body[data-theme="dark"] .body code { background: rgba(255, 255, 255, .09); }
   outline: 0;
 }
 
-/* 图片 */
+/* 鍥剧墖 */
 figure.img {
   margin: 14px 0;
   position: relative;
@@ -911,10 +910,10 @@ figure.img .img-del {
   opacity: 0;
   transition: opacity .14s ease;
 }
-figure.img .img-del::after { content: "×"; }
+figure.img .img-del::after { content: "脳"; }
 figure.img:hover .img-del { opacity: 1; }
 
-/* 底部工具栏 */
+/* 搴曢儴宸ュ叿鏍?*/
 .toolbar-wrap {
   position: absolute;
   left: 0;
@@ -958,7 +957,7 @@ figure.img:hover .img-del { opacity: 1; }
 .toolbar button .icon { width: 20px; height: 20px; }
 .toolbar button.busy .icon { animation: spin 1s linear infinite; }
 
-/* ============ 语音条 ============ */
+/* ============ 璇煶鏉?============ */
 .voice-bar {
   position: absolute;
   left: 50%;
@@ -1009,7 +1008,7 @@ figure.img:hover .img-del { opacity: 1; }
 }
 .voice-stop:hover { background: #E9E9EC; }
 
-/* ============ 弹层 ============ */
+/* ============ 寮瑰眰 ============ */
 .popover-layer { position: fixed; inset: 0; z-index: 90; }
 
 .popover {
@@ -1074,7 +1073,7 @@ figure.img:hover .img-del { opacity: 1; }
 }
 body[data-theme="dark"] .swatch { border-color: rgba(255, 255, 255, .12); }
 
-/* ============ 提示 ============ */
+/* ============ 鎻愮ず ============ */
 .toasts {
   position: fixed;
   left: 50%;
@@ -1115,7 +1114,7 @@ body[data-theme="dark"] .swatch { border-color: rgba(255, 255, 255, .12); }
 }
 .toast.error button { color: #FFD2CC; }
 
-/* ============ 对话框 ============ */
+/* ============ 瀵硅瘽妗?============ */
 .modal-layer {
   position: fixed;
   inset: 0;
@@ -1168,7 +1167,7 @@ body[data-theme="dark"] .swatch { border-color: rgba(255, 255, 255, .12); }
 .btn.danger { background: var(--danger); color: #fff; }
 .btn.danger:hover { filter: brightness(1.06); }
 
-/* ============ 手写 ============ */
+/* ============ 鎵嬪啓 ============ */
 .draw-card {
   width: 840px;
   max-width: 100%;
@@ -1247,7 +1246,7 @@ body[data-theme="dark"] .swatch { border-color: rgba(255, 255, 255, .12); }
 .draw-tools .spacer { flex: 1; }
 .draw-tools .mini-btn { height: 28px; padding: 0 10px; background: var(--hover); border: 0; }
 
-/* ============ 动效 ============ */
+/* ============ 鍔ㄦ晥 ============ */
 @keyframes appIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cardIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes editorIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
@@ -1258,7 +1257,7 @@ body[data-theme="dark"] .swatch { border-color: rgba(255, 255, 255, .12); }
 @keyframes wave { 0%, 100% { height: 6px; opacity: .7; } 50% { height: 20px; opacity: 1; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ============ 2.0 文件夹 / 标签 / 智能文件夹 ============ */
+/* ============ 2.0 鏂囦欢澶?/ 鏍囩 / 鏅鸿兘鏂囦欢澶?============ */
 .sidebar-scroll {
   flex: 1;
   min-height: 0;
@@ -1420,7 +1419,7 @@ body[data-theme="dark"] .swatch { border-color: rgba(255, 255, 255, .12); }
 .list-sort .icon { width: 15px; height: 15px; }
 .list-title .text-btn { margin-left: 0; }
 
-/* 编辑器标签行 */
+/* 缂栬緫鍣ㄦ爣绛捐 */
 .tag-row {
   display: flex;
   flex-wrap: wrap;
@@ -1468,7 +1467,7 @@ body[data-theme="dark"] .swatch { border-color: rgba(255, 255, 255, .12); }
 .tag-add:hover { opacity: 1; border-color: var(--accent); color: var(--accent); }
 .tag-add .icon { width: 11px; height: 11px; }
 
-/* 录音条 */
+/* 褰曢煶鏉?*/
 .record-bar {
   position: absolute;
   left: 50%;
@@ -1504,12 +1503,12 @@ body[data-theme="dark"] .swatch { border-color: rgba(255, 255, 255, .12); }
   100% { box-shadow: 0 0 0 0 rgba(255, 91, 91, 0); }
 }
 
-/* 表格 */
+/* 琛ㄦ牸 */
 .body table { border-color: var(--note-line); }
 .body th { background: var(--note-chip); }
 .body table td, .body table th { min-width: 36px; }
 
-/* 链接 / 附件 */
+/* 閾炬帴 / 闄勪欢 */
 .body a { text-decoration: underline; text-underline-offset: 2px; }
 
 .media-block {
@@ -1583,7 +1582,7 @@ body[data-theme="dark"] .swatch { border-color: rgba(255, 255, 255, .12); }
   opacity: .55;
 }
 
-/* 文件夹管理 / 密码 / 设置 */
+/* 鏂囦欢澶圭鐞?/ 瀵嗙爜 / 璁剧疆 */
 .folder-edit-list { display: flex; flex-direction: column; gap: 7px; max-height: 300px; overflow-y: auto; margin-top: 10px; }
 .folder-edit-row { display: flex; align-items: center; gap: 7px; }
 .folder-edit-row input[type="text"] {
@@ -1685,7 +1684,7 @@ body[data-theme="dark"] .swatch { border-color: rgba(255, 255, 255, .12); }
   opacity: .7;
 }
 
-/* ============ 打印 / PDF 导出 ============ */.print-root { display: none; }
+/* ============ 鎵撳嵃 / PDF 瀵煎嚭 ============ */.print-root { display: none; }
 
 @media print {
   @page { size: A4; margin: 14mm; }
@@ -1770,7 +1769,7 @@ body[data-theme="dark"] .swatch { border-color: rgba(255, 255, 255, .12); }
   .print-root .doc-bullet { padding-left: 4px; }
 }
 
-/* ============ 自适应 ============ */
+/* ============ 鑷€傚簲 ============ */
 @media (max-width: 1180px) {
   .sidebar { width: 212px; }
   .list-pane { width: 292px; }
@@ -1787,7 +1786,7 @@ body[data-theme="dark"] .swatch { border-color: rgba(255, 255, 255, .12); }
   .new-note-btn kbd { display: none; }
 }
 
-/* ==================== WinNote 3.0 外观系统 ==================== */
+/* ==================== WinNote 3.0 澶栬绯荤粺 ==================== */
 :root {
   --radius: 17px;
   --radius-sm: 10px;
@@ -1803,12 +1802,6 @@ body[data-radius="large"] { --radius: 22px; --radius-sm: 14px; --radius-lg: 30px
 body[data-radius="squircle"] { --radius: 18px; --radius-sm: 12px; --radius-lg: 26px; --radius-xl: 30px; }
 body[data-radius="superround"] { --radius: 34px; --radius-sm: 22px; --radius-lg: 46px; --radius-xl: 54px; }
 
-body[data-radius="square"] * { corner-shape: round; }
-body[data-radius="soft"] * { corner-shape: round; }
-body[data-radius="round"] * { corner-shape: round; }
-body[data-radius="large"] * { corner-shape: round; }
-body[data-radius="squircle"] * { corner-shape: superellipse(4); }
-body[data-radius="superround"] * { corner-shape: round; }
 
 body {
   background: var(--app-bg, var(--bg));
@@ -1872,7 +1865,7 @@ body {
   border-radius: var(--radius-lg);
 }
 
-/* ---------- 液态玻璃 ---------- */
+/* ---------- 娑叉€佺幓鐠?---------- */
 body[data-style="glass"] .app {
   position: relative;
   background: transparent;
@@ -1937,7 +1930,7 @@ body[data-style="glass"] .editor-head {
   background: color-mix(in srgb, var(--panel) 30%, transparent);
 }
 
-/* ---------- 拟物 ---------- */
+/* ---------- 鎷熺墿 ---------- */
 body[data-style="skeuo"] .sidebar,
 body[data-style="skeuo"] .list-pane,
 body[data-style="skeuo"] .settings-sidebar {
@@ -1957,7 +1950,7 @@ body[data-style="skeuo"] .new-note-btn {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 5px 12px var(--accent-shadow);
 }
 
-/* ---------- 简约 ---------- */
+/* ---------- 绠€绾?---------- */
 body[data-style="minimal"] .note-card,
 body[data-style="minimal"] .setting-card,
 body[data-style="minimal"] .toolbar,
@@ -1971,7 +1964,7 @@ body[data-style="minimal"] .toolbar { border: 1px solid var(--line); }
 body[data-style="minimal"] .sidebar,
 body[data-style="minimal"] .list-pane { border-color: var(--line); }
 
-/* ---------- 动画 ---------- */
+/* ---------- 鍔ㄧ敾 ---------- */
 body[data-anim="off"] *,
 body[data-anim="off"] *::before,
 body[data-anim="off"] *::after {
@@ -1986,7 +1979,7 @@ body[data-anim="off"] *::after {
   to { transform: translate3d(2%, 2%, 0) scale(1.06); }
 }
 
-/* ==================== 设置大页面 ==================== */
+/* ==================== 璁剧疆澶ч〉闈?==================== */
 .settings-page {
   position: fixed;
   inset: 0;
@@ -2140,7 +2133,7 @@ body[data-anim="off"] *::after {
 .radius-card[data-radius-id="soft"] .radius-demo { border-radius: 5px; }
 .radius-card[data-radius-id="round"] .radius-demo { border-radius: 9px; }
 .radius-card[data-radius-id="large"] .radius-demo { border-radius: 14px; }
-.radius-card[data-radius-id="squircle"] .radius-demo { border-radius: 13px; corner-shape: superellipse(4); }
+.radius-card[data-radius-id="squircle"] .radius-demo { border-radius: 15px; }
 .radius-card[data-radius-id="superround"] .radius-demo { border-radius: 22px; }
 .radius-card strong { display: block; font-size: 10.5px; font-weight: 600; }
 .radius-card span { display: block; margin-top: 2px; font-size: 9px; color: var(--text-3); }
@@ -2209,7 +2202,7 @@ body.settings-open .app { pointer-events: none; }
   .settings-header p { display: none; }
 }
 
-/* ==================== 3.0 过渡与细节 ==================== */
+/* ==================== 3.0 杩囨浮涓庣粏鑺?==================== */
 .sidebar,
 .list-pane,
 .editor-pane,
@@ -2239,7 +2232,7 @@ body.settings-open .app { pointer-events: none; }
 .settings-page { will-change: opacity, transform; }
 .theme-card, .setting-card { will-change: transform; }
 
-/* 让窗口缩小时仍然能完整操作 */
+/* 璁╃獥鍙ｇ缉灏忔椂浠嶇劧鑳藉畬鏁存搷浣?*/
 @media (max-width: 1060px) {
   .settings-header { min-height: 74px; padding-top: 16px; padding-bottom: 16px; }
   .settings-header h1 { font-size: 19px; }
@@ -2269,7 +2262,7 @@ body.settings-open .app { pointer-events: none; }
   .settings-scroll { padding-top: 20px; }
 }
 
-/* ==================== 3.0 Liquid Glass（更接近 Apple 的折射玻璃） ==================== */
+/* ==================== 3.0 Liquid Glass锛堟洿鎺ヨ繎 Apple 鐨勬姌灏勭幓鐠冿級 ==================== */
 .liquid-svg { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 body[data-style="glass"] {
@@ -2444,7 +2437,7 @@ body[data-style="glass"] .cat-item.active {
   to { transform: translate3d(2.5%, 2%, 0) scale(1.08) rotate(.35deg); }
 }
 
-/* ==================== 性能优化：减少大面积 filter / backdrop 开销 ==================== */
+/* ==================== 鎬ц兘浼樺寲锛氬噺灏戝ぇ闈㈢Н filter / backdrop 寮€閿€ ==================== */
 body[data-style="glass"] .app::before {
   filter: none;
   animation: none;
@@ -2478,7 +2471,7 @@ body[data-style="glass"] .search-box {
   -webkit-backdrop-filter: none;
 }
 
-/* ==================== 3.1 Liquid Glass：中性背景、层层玻璃 ==================== */
+/* ==================== 3.1 Liquid Glass锛氫腑鎬ц儗鏅€佸眰灞傜幓鐠?==================== */
 body[data-style="glass"] {
   background-attachment: fixed;
 }
@@ -2716,7 +2709,7 @@ body[data-style="glass"] .editor-head {
   background: transparent !important;
 }
 
-/* 所有小按钮 / 导航 / 标签也有一层玻璃 */
+/* 鎵€鏈夊皬鎸夐挳 / 瀵艰埅 / 鏍囩涔熸湁涓€灞傜幓鐠?*/
 body[data-style="glass"] .new-note-btn,
 body[data-style="glass"] .settings-back,
 body[data-style="glass"] .settings-nav-item,
@@ -2859,7 +2852,7 @@ body[data-theme="dark"][data-style="glass"] textarea {
   box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
 }
 
-/* 性能兜底：低配只保留颜色/边框，不再实时模糊 */
+/* 鎬ц兘鍏滃簳锛氫綆閰嶅彧淇濈暀棰滆壊/杈规锛屼笉鍐嶅疄鏃舵ā绯?*/
 body[data-perf="low"][data-style="glass"] .sidebar,
 body[data-perf="low"][data-style="glass"] .list-pane,
 body[data-perf="low"][data-style="glass"] .editor-pane,
@@ -2882,7 +2875,7 @@ body[data-perf="low"][data-style="glass"] .settings-page {
   -webkit-backdrop-filter: none !important;
 }
 
-/* ==================== 3.1 通用主题表面：每个主题都落到栏 / 按钮 / 卡片 ==================== */
+/* ==================== 3.1 閫氱敤涓婚琛ㄩ潰锛氭瘡涓富棰橀兘钀藉埌鏍?/ 鎸夐挳 / 鍗＄墖 ==================== */
 body[data-style]:not([data-style="glass"]) .sidebar,
 body[data-style]:not([data-style="glass"]) .list-pane,
 body[data-style]:not([data-style="glass"]) .editor-pane,
@@ -3083,7 +3076,7 @@ body[data-perf="low"][data-style="glass"] .settings-page::before {
   display: none !important;
 }
 
-/* 3.1.0 最终色阶：深色不堆高光，文字优先 */
+/* 3.1.0 鏈€缁堣壊闃讹細娣辫壊涓嶅爢楂樺厜锛屾枃瀛椾紭鍏?*/
 body[data-style="glass"] .sidebar,
 body[data-style="glass"] .list-pane,
 body[data-style="glass"] .editor-pane,
@@ -3130,7 +3123,7 @@ body[data-theme="dark"][data-style="glass"] .toolbar {
     0 20px 46px rgba(0,0,0,.38) !important;
 }
 
-/* 浅色：只用中性灰描边区分层次，不靠高光/彩色 */
+/* 娴呰壊锛氬彧鐢ㄤ腑鎬х伆鎻忚竟鍖哄垎灞傛锛屼笉闈犻珮鍏?褰╄壊 */
 body[data-theme="light"][data-style="glass"] .sidebar,
 body[data-theme="light"][data-style="glass"] .list-pane,
 body[data-theme="light"][data-style="glass"] .editor-pane,
@@ -3181,7 +3174,7 @@ body[data-theme="light"][data-style="glass"] .theme-card {
   border-color: rgba(70,85,105,.16) !important;
 }
 
-/* 3.1.0 稳定性修正：恢复弹层定位，关掉高开销折射层 */
+/* 3.1.0 绋冲畾鎬т慨姝ｏ細鎭㈠寮瑰眰瀹氫綅锛屽叧鎺夐珮寮€閿€鎶樺皠灞?*/
 body[data-style="glass"] .popover {
   position: absolute !important;
   max-width: calc(100vw - 24px);
@@ -3218,7 +3211,7 @@ body[data-style="glass"] .settings-page::before {
   display: none !important;
 }
 
-/* 小控件不再单独做 backdrop 模糊，靠半透明底色和描边表现玻璃 */
+/* 灏忔帶浠朵笉鍐嶅崟鐙仛 backdrop 妯＄硦锛岄潬鍗婇€忔槑搴曡壊鍜屾弿杈硅〃鐜扮幓鐠?*/
 body[data-style="glass"] .note-card,
 body[data-style="glass"] .setting-card,
 body[data-style="glass"] .about-card,
@@ -3240,7 +3233,7 @@ body[data-style="glass"] .settings-page button:not(.theme-card):not(.swatch) {
   -webkit-backdrop-filter: none !important;
 }
 
-/* 设置页和主题卡提高可读性，避免整页泛白 */
+/* 璁剧疆椤靛拰涓婚鍗℃彁楂樺彲璇绘€э紝閬垮厤鏁撮〉娉涚櫧 */
 body[data-style="glass"] .settings-page {
   background: rgba(246,248,251,.96) !important;
 }
@@ -3288,7 +3281,7 @@ body[data-theme="light"][data-style="glass"] .settings-search {
   background: rgba(255,255,255,.72) !important;
 }
 
-/* 列表/编辑区内部滚动，外层负责圆角裁切；弹层仍保持 visible */
+/* 鍒楄〃/缂栬緫鍖哄唴閮ㄦ粴鍔紝澶栧眰璐熻矗鍦嗚瑁佸垏锛涘脊灞備粛淇濇寔 visible */
 body[data-style="glass"] .sidebar,
 body[data-style="glass"] .list-pane,
 body[data-style="glass"] .editor-pane,
@@ -3303,7 +3296,7 @@ body[data-style="glass"] .settings-scroll {
   overscroll-behavior: contain;
 }
 
-/* 顶部操作栏随滚动逐渐模糊、上移、消失；回到顶部再出现 */
+/* 椤堕儴鎿嶄綔鏍忛殢婊氬姩閫愭笎妯＄硦銆佷笂绉汇€佹秷澶憋紱鍥炲埌椤堕儴鍐嶅嚭鐜?*/
 body[data-style="glass"] .editor {
   position: relative;
 }
@@ -3343,7 +3336,7 @@ body[data-style="glass"] .draw-card {
   -webkit-backdrop-filter: blur(20px) saturate(1.35) !important;
 }
 
-/* ==================== 3.1.0 三栏可拖拽 + 小窗适配 ==================== */
+/* ==================== 3.1.0 涓夋爮鍙嫋鎷?+ 灏忕獥閫傞厤 ==================== */
 :root {
   --sidebar-width: 236px;
   --list-width: 318px;
@@ -3394,7 +3387,7 @@ body.pane-resizing * {
   user-select: none !important;
 }
 
-/* 小窗下让按钮先收缩，不消失 */
+/* 灏忕獥涓嬭鎸夐挳鍏堟敹缂╋紝涓嶆秷澶?*/
 .toolbar {
   max-width: calc(100% - 16px);
 }
@@ -3433,7 +3426,7 @@ body.pane-resizing * {
   }
 }
 
-/* 圆角不再靠 overflow:hidden 裁切，避免弹层和按钮被切掉 */
+/* 鍦嗚涓嶅啀闈?overflow:hidden 瑁佸垏锛岄伩鍏嶅脊灞傚拰鎸夐挳琚垏鎺?*/
 body[data-style="glass"] .sidebar,
 body[data-style="glass"] .list-pane,
 body[data-style="glass"] .editor-pane,
@@ -3456,3 +3449,5 @@ body[data-style="glass"] .toast,
 body[data-style="glass"] .settings-page {
   overflow: visible !important;
 }
+
+

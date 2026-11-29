@@ -44,6 +44,7 @@ const state = {
   },
   customThemes: [],
   customThemeFiles: [],
+  vault: { isPrivate: false, locked: false },
   settingsOpen: false,
   profile: { id: '', name: '本机', path: '', profiles: [] },
   folders: CATEGORIES.map((c) => ({ ...c })),
@@ -135,6 +136,12 @@ async function init() {
     state.folders = normalizeFolders(state.settings.folders);
     state.profile = data.profile || { id: '', name: '本机', path: '', profiles: [] };
     state.appearance = normalizeAppearance(state.settings.appearance);
+    state.vault = data.vault || { isPrivate: false, locked: false };
+    if (state.vault.locked) {
+      await unlockVault(data);
+      document.body.classList.add('ready');
+      return;
+    }
     state.settings.theme = state.appearance.mode;
     state.customThemeFiles = state.settings.customThemes || [];
     await loadCustomThemes(state.customThemeFiles);
@@ -182,8 +189,8 @@ function cacheDom() {
     'settingsPage', 'settingsBack', 'settingsDone', 'settingsNav', 'settingsSearch', 'settingsScroll',
     'themeGrid', 'accentGrid', 'radiusGrid', 'modeOptions', 'animToggle', 'activeThemeName',
     'customThemeList', 'btnImportTheme', 'btnImportThemeLibrary', 'btnOpenAppearance', 'appearancePath',
-    'settingsProfileList', 'settingsDataPath', 'btnNewProfile', 'btnChooseProfile', 'btnRenameProfile',
-    'btnOpenData', 'privacyPasscodeText', 'btnPrivacyPasscode', 'topInset', 'insetValue', 'btnMoveWindow',
+    'settingsProfileList', 'settingsDataPath', 'btnNewProfile', 'btnNewPrivateProfile', 'btnChooseProfile', 'btnRenameProfile',
+    'btnOpenData', 'btnLockProfile', 'vaultStatusText', 'btnTransferNotes', 'privacyPasscodeText', 'btnPrivacyPasscode', 'topInset', 'insetValue', 'btnMoveWindow',
     'btnEmptyTrash', 'btnSort', 'searchInput', 'btnClearSearch', 'noteList', 'listEmpty',
     'listEmptyText', 'btnNew2', 'editorPane', 'editorEmpty', 'btnNew3', 'editor',
     'noteTime', 'noteWords', 'saveState', 'btnCategoryChip', 'catChipDot',
@@ -337,8 +344,11 @@ function bindEvents() {
     }
   });
   dom.btnNewProfile.addEventListener('click', createDataProfile);
+  dom.btnNewPrivateProfile.addEventListener('click', createPrivateProfile);
   dom.btnChooseProfile.addEventListener('click', chooseDataProfile);
   dom.btnRenameProfile.addEventListener('click', renameCurrentProfile);
+  dom.btnLockProfile.addEventListener('click', lockPrivateProfile);
+  dom.btnTransferNotes.addEventListener('click', openTransferDialog);
   dom.btnOpenData.addEventListener('click', () => {
     call('openDataFolder').catch((error) => toast(error.message, 'error'));
   });
@@ -2280,6 +2290,11 @@ async function applyProfileData(data) {
     data.settings || {}
   );
   state.profile = data.profile || state.profile;
+  state.vault = data.vault || { isPrivate: false, locked: false };
+  if (state.vault.locked) {
+    await unlockVault(data);
+    return;
+  }
   state.folders = normalizeFolders(state.settings.folders);
   state.appearance = normalizeAppearance(state.settings.appearance);
   state.settings.theme = state.appearance.mode;
@@ -2296,6 +2311,7 @@ async function applyProfileData(data) {
   applyAppearance({ persist: false, syncChrome: true });
   renderSidebar();
   renderList();
+  updateVaultStatus();
   if (state.settingsOpen) renderSettingsPage();
 
   const first = visibleNotes().find((note) => !note.locked);
@@ -2333,6 +2349,124 @@ async function createDataProfile() {
     toast('已创建「' + (state.profile?.name || '新数据文件夹') + '」');
   } catch (error) {
     toast('创建失败：' + error.message, 'error');
+  }
+}
+
+async function unlockVault(data) {
+  state.profile = data.profile || state.profile;
+  state.vault = data.vault || state.vault;
+  while (true) {
+    const values = await promptFields({
+      title: '解锁私密数据文件夹',
+      message: '这个数据文件夹的笔记和附件都在加密状态；输入密码后才能读取。',
+      fields: [{ name: 'password', label: '私密文件夹密码', type: 'password', required: true }],
+      okText: '解锁',
+    });
+    if (!values) {
+      showVaultLockedState();
+      return;
+    }
+
+    try {
+      const unlocked = await call('unlockProfile', { password: values.password });
+      closeModal(false);
+      await applyProfileData(unlocked);
+      toast('私密数据文件夹已解锁');
+      return;
+    } catch (error) {
+      toast('解锁失败：' + error.message, 'error');
+    }
+  }
+}
+
+function showVaultLockedState() {
+  state.notes = [];
+  state.currentId = null;
+  state.currentNote = null;
+  state.tags = [];
+  applyAppearance({ persist: false, syncChrome: true });
+  renderSidebar();
+  renderList();
+  showEditorEmpty();
+  updateVaultStatus();
+  toast('私密数据文件夹已锁定', 'info');
+}
+
+async function createPrivateProfile() {
+  const values = await promptFields({
+    title: '新建私密数据文件夹',
+    message: '密码只用于本机加密，忘记后无法恢复。笔记、图片、附件都会加密保存。',
+    fields: [
+      { name: 'name', label: '私密文件夹名称', required: true },
+      { name: 'password', label: '密码（至少 4 位）', type: 'password', required: true, min: 4 },
+      { name: 'confirmPassword', label: '再次输入密码', type: 'password', required: true },
+    ],
+    okText: '创建并加密',
+  });
+  if (!values) return;
+  if (values.password !== values.confirmPassword) {
+    toast('两次输入的密码不一致', 'error');
+    return;
+  }
+
+  try {
+    const data = await call('createPrivateProfile', {
+      name: values.name,
+      password: values.password,
+    });
+    closeModal(false);
+    await applyProfileData(data);
+    toast('已创建私密数据文件夹');
+  } catch (error) {
+    toast('创建失败：' + error.message, 'error');
+  }
+}
+
+async function lockPrivateProfile() {
+  if (!state.vault?.isPrivate) {
+    toast('当前不是私密数据文件夹', 'error');
+    return;
+  }
+  if (state.vault.locked) {
+    try {
+      const data = await call('load');
+      await unlockVault(data);
+    } catch (error) {
+      toast('解锁失败：' + error.message, 'error');
+    }
+    return;
+  }
+
+  try {
+    await flushSave();
+    const data = await call('lockProfile');
+    state.vault = data.vault || { isPrivate: true, locked: true };
+    closeModal(false);
+    showVaultLockedState();
+    if (state.settingsOpen) renderSettingsPage();
+    toast('已锁定私密数据文件夹');
+  } catch (error) {
+    toast('锁定失败：' + error.message, 'error');
+  }
+}
+
+function updateVaultStatus() {
+  if (!dom.vaultStatusText) return;
+  if (!state.vault?.isPrivate) {
+    dom.vaultStatusText.textContent = '当前是普通数据文件夹。';
+    if (dom.btnLockProfile) {
+      dom.btnLockProfile.textContent = '锁定';
+      dom.btnLockProfile.disabled = true;
+    }
+    return;
+  }
+
+  dom.vaultStatusText.textContent = state.vault.locked
+    ? '当前私密文件夹已锁定；点击右侧解锁。'
+    : '当前私密文件夹已解锁，退出或锁定后密钥会被清除。';
+  if (dom.btnLockProfile) {
+    dom.btnLockProfile.textContent = state.vault.locked ? '解锁' : '锁定';
+    dom.btnLockProfile.disabled = false;
   }
 }
 
@@ -3934,6 +4068,7 @@ function renderSettingsPage() {
   dom.btnPrivacyPasscode.textContent = state.settings.hasPasscode ? '更改密码' : '设置密码';
   dom.topInset.value = String(state.appearance.topSafeInset || 0);
   dom.insetValue.textContent = (state.appearance.topSafeInset || 0) + ' px';
+  updateVaultStatus();
 }
 
 function renderAppearanceControls() {

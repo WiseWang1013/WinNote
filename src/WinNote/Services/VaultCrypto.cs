@@ -33,6 +33,7 @@ public static class VaultCrypto
     public const int NonceBytes = 12;
     public const int TagBytes = 16;
     private static readonly byte[] Aad = Encoding.UTF8.GetBytes("winnote-vault-v1");
+    private static readonly byte[] MediaAad = Encoding.UTF8.GetBytes("winnote-media-v1");
 
     public static VaultEnvelope Encrypt(string password, byte[] plaintext)
     {
@@ -135,7 +136,7 @@ public static class VaultCrypto
         File.Move(temp, path, true);
     }
 
-    private static byte[] DeriveKey(string password, byte[] salt, int iterations)
+    public static byte[] DeriveKey(string password, byte[] salt, int iterations)
     {
         return Rfc2898DeriveBytes.Pbkdf2(
             password,
@@ -143,5 +144,71 @@ public static class VaultCrypto
             iterations,
             HashAlgorithmName.SHA256,
             KeyBytes);
+    }
+
+    public static byte[] EncryptMedia(byte[] key, byte[] plaintext)
+    {
+        var nonce = RandomNumberGenerator.GetBytes(NonceBytes);
+        var cipher = new byte[plaintext.Length];
+        var tag = new byte[TagBytes];
+        using (var aes = new AesGcm(key, TagBytes))
+        {
+            aes.Encrypt(nonce, plaintext, cipher, tag, MediaAad);
+        }
+
+        var packed = new byte[NonceBytes + TagBytes + cipher.Length];
+        Buffer.BlockCopy(nonce, 0, packed, 0, NonceBytes);
+        Buffer.BlockCopy(tag, 0, packed, NonceBytes, TagBytes);
+        Buffer.BlockCopy(cipher, 0, packed, NonceBytes + TagBytes, cipher.Length);
+        return packed;
+    }
+
+    public static byte[] DecryptMedia(byte[] key, byte[] packed)
+    {
+        if (packed.Length < NonceBytes + TagBytes)
+        {
+            throw new InvalidDataException("私密附件格式损坏。");
+        }
+
+        var nonce = packed.AsSpan(0, NonceBytes).ToArray();
+        var tag = packed.AsSpan(NonceBytes, TagBytes).ToArray();
+        var cipher = packed.AsSpan(NonceBytes + TagBytes).ToArray();
+        var plain = new byte[cipher.Length];
+        try
+        {
+            using var aes = new AesGcm(key, TagBytes);
+            aes.Decrypt(nonce, cipher, tag, plain, MediaAad);
+            return plain;
+        }
+        catch (CryptographicException)
+        {
+            throw new UnauthorizedAccessException("私密附件密码不正确或文件被篡改。");
+        }
+    }
+
+    public static VaultEnvelope EncryptWithKey(byte[] key, byte[] salt, int iterations, byte[] plaintext)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        var nonce = RandomNumberGenerator.GetBytes(NonceBytes);
+        var cipher = new byte[plaintext.Length];
+        var tag = new byte[TagBytes];
+        using (var aes = new AesGcm(key, TagBytes))
+        {
+            aes.Encrypt(nonce, plaintext, cipher, tag, Aad);
+        }
+
+        return new VaultEnvelope
+        {
+            Salt = Convert.ToBase64String(salt),
+            Iterations = iterations,
+            Nonce = Convert.ToBase64String(nonce),
+            Tag = Convert.ToBase64String(tag),
+            Data = Convert.ToBase64String(cipher),
+        };
+    }
+
+    private static byte[] DeriveKeyInternal(string password, byte[] salt, int iterations)
+    {
+        return DeriveKey(password, salt, iterations);
     }
 }

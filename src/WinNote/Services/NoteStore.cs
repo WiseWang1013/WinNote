@@ -1,4 +1,5 @@
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using WinNote.Models;
@@ -12,6 +13,14 @@ public sealed class NoteStore
     private string _settingsFile = "";
     private List<Note> _notes = new();
     private AppSettings _settings = new();
+    private bool _isPrivate;
+    private bool _locked;
+    private byte[]? _vaultKey;
+    private string _vaultSalt = "";
+    private int _vaultIterations = VaultCrypto.DefaultIterations;
+    private string _vaultImagesDir = "";
+    private string _vaultFilesDir = "";
+    private string _sessionDir = "";
 
     public NoteStore(string? dataDir = null)
     {
@@ -25,12 +34,16 @@ public sealed class NoteStore
     public AppSettings Settings => _settings;
     public string Theme => _settings.Theme;
     public bool HasPasscode => !string.IsNullOrEmpty(_settings.LockHash);
+    public bool IsPrivate => _isPrivate;
+    public bool IsLocked => _isPrivate && _locked;
+    public string VaultSessionDir => _sessionDir;
     public IReadOnlyList<Note> Notes => _notes;
 
     public void SwitchTo(string dataDir)
     {
         lock (_gate)
         {
+            Seal();
             Configure(dataDir);
             _notes = new List<Note>();
             _settings = new AppSettings();
@@ -40,6 +53,19 @@ public sealed class NoteStore
 
     private void Configure(string? dataDir)
     {
+        _isPrivate = false;
+        _locked = false;
+        if (_vaultKey is not null)
+        {
+            CryptographicOperations.ZeroMemory(_vaultKey);
+            _vaultKey = null;
+        }
+        _vaultSalt = "";
+        _vaultIterations = VaultCrypto.DefaultIterations;
+        _sessionDir = "";
+        _vaultImagesDir = "";
+        _vaultFilesDir = "";
+
         DataDir = System.IO.Path.GetFullPath(
             string.IsNullOrWhiteSpace(dataDir)
                 ? System.IO.Path.Combine(AppContext.BaseDirectory, "data")
@@ -53,6 +79,13 @@ public sealed class NoteStore
         Directory.CreateDirectory(System.IO.Path.Combine(DataDir, "web"));
         _notesFile = System.IO.Path.Combine(DataDir, "notes.json");
         _settingsFile = System.IO.Path.Combine(DataDir, "settings.json");
+
+        if (File.Exists(_notesFile) && VaultCrypto.IsEnvelope(File.ReadAllText(_notesFile, Encoding.UTF8)))
+        {
+            _isPrivate = true;
+            _locked = true;
+            SetupPrivatePaths();
+        }
     }
 
     public List<Note> Load()
@@ -67,10 +100,19 @@ public sealed class NoteStore
                 return _notes;
             }
 
+            var raw = File.ReadAllText(_notesFile, Encoding.UTF8);
+            if (VaultCrypto.IsEnvelope(raw))
+            {
+                _isPrivate = true;
+                _locked = true;
+                _notes = new List<Note>();
+                SetupPrivatePaths();
+                return _notes;
+            }
+
             try
             {
-                var json = File.ReadAllText(_notesFile, Encoding.UTF8);
-                _notes = JsonSerializer.Deserialize<List<Note>>(json, JsonDefaults.Options) ?? new List<Note>();
+                _notes = JsonSerializer.Deserialize<List<Note>>(raw, JsonDefaults.Options) ?? new List<Note>();
             }
             catch
             {
@@ -106,9 +148,105 @@ public sealed class NoteStore
     {
         lock (_gate)
         {
+            if (_isPrivate && _locked)
+            {
+                throw new InvalidOperationException("私密数据文件夹已锁定。");
+            }
+
             _notes = notes.ToList();
             WriteNotes();
+            if (_isPrivate)
+            {
+                SyncPrivateMedia();
+            }
         }
+    }
+
+    public List<Note> Unlock(string password)
+    {
+        lock (_gate)
+        {
+            if (!_isPrivate)
+            {
+                return _notes;
+            }
+
+            var envelope = VaultCrypto.ReadEnvelope(_notesFile);
+            var plain = VaultCrypto.Decrypt(envelope, password);
+            var salt = Convert.FromBase64String(envelope.Salt);
+            _vaultSalt = envelope.Salt;
+            _vaultIterations = envelope.Iterations;
+            _vaultKey = VaultCrypto.DeriveKey(password, salt, envelope.Iterations);
+            _notes = JsonSerializer.Deserialize<List<Note>>(plain, JsonDefaults.Options) ?? new List<Note>();
+            _locked = false;
+            SetupPrivatePaths();
+            RestorePrivateMedia();
+            return _notes;
+        }
+    }
+
+    public void EnablePrivate(string password)
+    {
+        lock (_gate)
+        {
+            if (_isPrivate)
+            {
+                throw new InvalidOperationException("当前数据文件夹已经是私密文件夹。");
+            }
+            if (string.IsNullOrWhiteSpace(password) || password.Length < 4)
+            {
+                throw new ArgumentException("私密文件夹密码至少 4 位。", nameof(password));
+            }
+
+            var oldImages = ImagesDir;
+            var oldFiles = FilesDir;
+            var salt = RandomNumberGenerator.GetBytes(VaultCrypto.SaltBytes);
+            _vaultSalt = Convert.ToBase64String(salt);
+            _vaultIterations = VaultCrypto.DefaultIterations;
+            _vaultKey = VaultCrypto.DeriveKey(password, salt, _vaultIterations);
+            _isPrivate = true;
+            _locked = false;
+            SetupPrivatePaths();
+
+            CopyDirectory(oldImages, ImagesDir);
+            CopyDirectory(oldFiles, FilesDir);
+            SyncPrivateMedia();
+            WriteNotes();
+
+            TryDeleteDirectory(oldImages);
+            TryDeleteDirectory(oldFiles);
+        }
+    }
+
+    public void Seal()
+    {
+        lock (_gate)
+        {
+            if (!_isPrivate)
+            {
+                return;
+            }
+
+            if (!_locked && _vaultKey is not null)
+            {
+                WriteNotes();
+                SyncPrivateMedia();
+            }
+
+            ClearPrivateSession();
+            if (_vaultKey is not null)
+            {
+                CryptographicOperations.ZeroMemory(_vaultKey);
+                _vaultKey = null;
+            }
+            _locked = true;
+            _notes.Clear();
+        }
+    }
+
+    public void Lock()
+    {
+        Seal();
     }
 
     public void SaveTheme(string theme)
@@ -246,10 +384,159 @@ public sealed class NoteStore
 
     private void WriteNotes()
     {
+        if (_isPrivate)
+        {
+            if (_locked || _vaultKey is null || string.IsNullOrEmpty(_vaultSalt))
+            {
+                throw new InvalidOperationException("私密数据文件夹已锁定。");
+            }
+
+            var plain = JsonSerializer.SerializeToUtf8Bytes(_notes, JsonDefaults.Options);
+            var envelope = VaultCrypto.EncryptWithKey(
+                _vaultKey,
+                Convert.FromBase64String(_vaultSalt),
+                _vaultIterations,
+                plain);
+            VaultCrypto.WriteEnvelope(_notesFile, envelope);
+            return;
+        }
+
         var json = JsonSerializer.Serialize(_notes, JsonDefaults.Options);
         var temp = _notesFile + ".tmp";
         File.WriteAllText(temp, json, new UTF8Encoding(false));
         File.Move(temp, _notesFile, true);
+    }
+
+    private void SetupPrivatePaths()
+    {
+        _sessionDir = Path.Combine(DataDir, ".session");
+        _vaultImagesDir = Path.Combine(DataDir, "vault-media", "images");
+        _vaultFilesDir = Path.Combine(DataDir, "vault-media", "files");
+        Directory.CreateDirectory(_vaultImagesDir);
+        Directory.CreateDirectory(_vaultFilesDir);
+        ImagesDir = Path.Combine(_sessionDir, "images");
+        FilesDir = Path.Combine(_sessionDir, "files");
+        if (!_locked)
+        {
+            Directory.CreateDirectory(ImagesDir);
+            Directory.CreateDirectory(FilesDir);
+        }
+    }
+
+    private void RestorePrivateMedia()
+    {
+        if (_vaultKey is null)
+        {
+            return;
+        }
+
+        ClearPrivateSession();
+        Directory.CreateDirectory(ImagesDir);
+        Directory.CreateDirectory(FilesDir);
+        RestoreMediaDir(_vaultImagesDir, ImagesDir);
+        RestoreMediaDir(_vaultFilesDir, FilesDir);
+    }
+
+    private void RestoreMediaDir(string vaultDir, string targetDir)
+    {
+        if (!Directory.Exists(vaultDir))
+        {
+            return;
+        }
+
+        foreach (var file in Directory.EnumerateFiles(vaultDir, "*.vault"))
+        {
+            var name = Path.GetFileNameWithoutExtension(file);
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                continue;
+            }
+            var bytes = File.ReadAllBytes(file);
+            var plain = VaultCrypto.DecryptMedia(_vaultKey!, bytes);
+            File.WriteAllBytes(Path.Combine(targetDir, name), plain);
+        }
+    }
+
+    private void SyncPrivateMedia()
+    {
+        if (_vaultKey is null || _locked)
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(_vaultImagesDir);
+        Directory.CreateDirectory(_vaultFilesDir);
+        SyncMediaDir(ImagesDir, _vaultImagesDir);
+        SyncMediaDir(FilesDir, _vaultFilesDir);
+    }
+
+    private void SyncMediaDir(string sourceDir, string vaultDir)
+    {
+        if (!Directory.Exists(sourceDir))
+        {
+            return;
+        }
+
+        var live = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in Directory.EnumerateFiles(sourceDir))
+        {
+            var name = Path.GetFileName(file);
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                continue;
+            }
+            var target = Path.Combine(vaultDir, name + ".vault");
+            if (!File.Exists(target) ||
+                File.GetLastWriteTimeUtc(file) > File.GetLastWriteTimeUtc(target))
+            {
+                var encrypted = VaultCrypto.EncryptMedia(_vaultKey!, File.ReadAllBytes(file));
+                var temp = target + ".tmp";
+                File.WriteAllBytes(temp, encrypted);
+                File.Move(temp, target, true);
+            }
+            live.Add(name + ".vault");
+        }
+
+        foreach (var stale in Directory.EnumerateFiles(vaultDir, "*.vault"))
+        {
+            if (!live.Contains(Path.GetFileName(stale)))
+            {
+                File.Delete(stale);
+            }
+        }
+    }
+
+    private void ClearPrivateSession()
+    {
+        TryDeleteDirectory(_sessionDir);
+    }
+
+    private static void CopyDirectory(string source, string target)
+    {
+        if (!Directory.Exists(source))
+        {
+            return;
+        }
+        Directory.CreateDirectory(target);
+        foreach (var file in Directory.EnumerateFiles(source))
+        {
+            File.Copy(file, Path.Combine(target, Path.GetFileName(file)), true);
+        }
+    }
+
+    private static void TryDeleteDirectory(string dir)
+    {
+        try
+        {
+            if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
+            {
+                Directory.Delete(dir, true);
+            }
+        }
+        catch
+        {
+            // ignored
+        }
     }
 
     public static List<FolderInfo> CreateDefaultFolders()
