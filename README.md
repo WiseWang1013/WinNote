@@ -293,3 +293,9 @@ src\WinNote\             WPF + WebView2 源码
 build.ps1                重新发布
 README.md
 ```
+
+## 许可证
+
+本项目代码采用 **MIT License**，详见 [LICENSE](LICENSE)。
+
+第三方主题、字体、图标和参考素材的版权归各自作者所有；仓库内 31 套自定义主题继续按原作者的授权使用，MIT 只覆盖 WinNote 自身代码。
