@@ -2562,6 +2562,9 @@ async function openTransferDialog() {
   };
 
   loadButton.addEventListener('click', load);
+  dom.modalCard.querySelector('#transferSource').addEventListener('change', load);
+  // 只有一个来源时直接读取，避免用户点开弹窗后还要猜下一步。
+  setTimeout(load, 60);
   importButton.addEventListener('click', async () => {
     const sourceId = dom.modalCard.querySelector('#transferSource').value;
     const password = dom.modalCard.querySelector('#transferPassword').value;
