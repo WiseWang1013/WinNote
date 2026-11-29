@@ -1,30 +1,51 @@
-# WinNote 备忘录 3.1
+# WinNote 备忘录 3.2（测试）
 
 仿华为 / 苹果 / 小米备忘录的 Windows 桌面备忘录，WPF + WebView2 界面，数据全部保存在本机。
 
 ![WinNote 界面](docs/preview.png)
 
-当前版本：**3.1.0**（WinNote 3.1）
+当前版本：**3.2.0 测试**（分支 `测试`）  
+稳定版：**3.1.1**
 
 ## 这个仓库
 
 - GitHub：<https://github.com/WiseWang1013/WinNote>
 - Gitee 镜像：<https://gitee.com/WiseWang1013/WinNote>
+- 3.2 测试分支：<https://github.com/WiseWang1013/WinNote/tree/%E6%B5%8B%E8%AF%95>
 - 仓库名 **WinNote**，与程序 `WinNote.exe` 同名；界面里的中文名是「备忘录」。
 - 详细架构、技术选型、导入导出流程、开发模型说明：[ARCHITECTURE.md](ARCHITECTURE.md)
 
 ## 下载
 
-- GitHub 发布页：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.1.0>
-- GitHub 直接下载：<https://github.com/WiseWang1013/WinNote/releases/download/v3.1.0/WinNote.exe>
-- GitHub 主题包：<https://github.com/WiseWang1013/WinNote/releases/download/v3.1.0/WinNote-appearance.zip>
-- Gitee 发布页：<https://gitee.com/WiseWang1013/WinNote/releases/tag/v3.1.0>
-- Gitee 直接下载：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.1.0/WinNote.exe>
-- Gitee 主题包：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.1.0/WinNote-appearance.zip>
+3.2 目前**只在测试分支**，还没有发布 Release。
+
+- 3.2 测试源码：<https://github.com/WiseWang1013/WinNote/tree/%E6%B5%8B%E8%AF%95>
+- 3.2 Gitee 测试分支：<https://gitee.com/WiseWang1013/WinNote/tree/%E6%B5%8B%E8%AF%95>
+- 3.1.1 稳定版：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.1.1>
+- 旧版 3.1.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.1.0>
 - 旧版 3.0.1：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.0.1>
 - 旧版 3.0.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.0.0>
 - 旧版 2.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v2.0.0>
 - 旧版 1.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v1.0.0>
+
+> 3.2 测试版数据目录：`D:\app\WinNote\3.2-test`  
+> 测试私密档案密码：`TestPass123!`
+
+## 3.2 测试新增
+
+- **私密数据文件夹**：新建、锁定、解锁 UI
+- **notes.json 整包加密**：PBKDF2-HMAC-SHA256 600,000 次 + AES-256-GCM
+- **图片 / 附件加密**：`vault-media` 保存 `.vault`；解锁后临时解密到 `.session`，锁定/退出清除
+- **进度条**：解锁、锁定、新建私密文件夹、跨文件夹导入时显示处理进度
+- **跨数据文件夹传输**：设置 → 数据与备份 → 跨数据文件夹传输；自动读取来源笔记，勾选后导入当前文件夹
+- 目标为私密文件夹时自动重新加密
+- 圆角修复同步到 3.2；31 套自定义主题可继续导入
+
+## 3.1.1 修复
+
+- 修复“苹果连续圆角”和所有圆角预览变成矩形的问题
+- 移除 WebView2 下会把圆角渲染成直角的 `corner-shape: superellipse(...)`
+- 31 套主题保持不变
 
 ## 3.1 新增
 
