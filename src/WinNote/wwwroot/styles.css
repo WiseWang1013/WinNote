@@ -1118,7 +1118,7 @@ body[data-theme="dark"] .swatch { border-color: rgba(255, 255, 255, .12); }
 .modal-layer {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 200;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1141,7 +1141,7 @@ body[data-theme="dark"] .swatch { border-color: rgba(255, 255, 255, .12); }
 .progress-layer {
   position: fixed;
   inset: 0;
-  z-index: 160;
+  z-index: 220;
   display: flex;
   align-items: center;
   justify-content: center;
