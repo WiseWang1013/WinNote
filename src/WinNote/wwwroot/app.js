@@ -119,6 +119,8 @@ async function init() {
 
   window.chrome.webview.addEventListener('message', onBridgeMessage);
   window.__flushSave = flushSave;
+  setupPaneResizers();
+  setupAutoHideHeader();
 
   try {
     const data = await call('load');
@@ -3797,6 +3799,12 @@ function applyAppearance({ persist = true, syncChrome = true } = {}) {
     '--scroll-thumb': palette.scrollThumb,
     '--app-bg': palette.appBg || palette.bg,
     '--glass-blur': palette.glassBlur || '0px',
+    '--surface-panel': palette.panel,
+    '--surface-card': palette.panel,
+    '--surface-border': palette.lineStrong || palette.line,
+    '--surface-shadow': palette.cardShadow || 'none',
+    '--surface-blur': palette.glassBlur && palette.glassBlur !== '0px' ? palette.glassBlur : '0px',
+    '--surface-sat': theme.id === 'glass' ? '1.45' : '1',
     '--accent': accentColor,
     '--accent-soft': accentSoft,
     '--accent-shadow': accentShadow,
@@ -4124,4 +4132,134 @@ function closeModal(result) {
   const resolve = state.modalResolve;
   state.modalResolve = null;
   if (resolve) resolve(result);
+}
+
+/* ================= 顶部操作栏随滚动隐藏 ================= */
+let autoHideHeaderReady = false;
+function setupAutoHideHeader() {
+  if (autoHideHeaderReady) return;
+  const scroller = document.querySelector('.editor-scroll');
+  const head = document.querySelector('.editor-head');
+  if (!scroller || !head) return;
+  autoHideHeaderReady = true;
+
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    const progress = Math.max(0, Math.min(1, scroller.scrollTop / 110));
+    head.style.setProperty('--head-hide', progress.toFixed(3));
+    head.classList.toggle('head-hidden', progress > .82);
+  };
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(update);
+  };
+  scroller.addEventListener('scroll', schedule, { passive: true });
+  update();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', setupAutoHideHeader);
+} else {
+  setTimeout(setupAutoHideHeader, 0);
+}
+
+/* ================= 三栏宽度拖拽 ================= */
+function setupPaneResizers() {
+  const app = document.querySelector('.app');
+  if (!app) return;
+  const body = document.body;
+  const spliters = [...document.querySelectorAll('.pane-splitter')];
+  if (!spliters.length) return;
+
+  const read = (key, fallback) => {
+    const value = parseFloat(localStorage.getItem(key) || '');
+    return Number.isFinite(value) ? value : fallback;
+  };
+  const write = (key, value) => {
+    try { localStorage.setItem(key, String(Math.round(value))); } catch { /* ignore */ }
+  };
+  const apply = (sidebar, list) => {
+    body.style.setProperty('--sidebar-width', `${Math.round(sidebar)}px`);
+    body.style.setProperty('--list-width', `${Math.round(list)}px`);
+  };
+  const clampAll = (sidebar, list) => {
+    const width = app.clientWidth;
+    const minEditor = 260;
+    const reserve = 18;
+    let sw = Math.max(150, Math.min(360, sidebar));
+    let lw = Math.max(210, Math.min(520, list));
+    if (sw + lw + minEditor + reserve > width) {
+      lw = Math.max(210, width - sw - minEditor - reserve);
+      if (sw + lw + minEditor + reserve > width) {
+        sw = Math.max(150, width - lw - minEditor - reserve);
+      }
+    }
+    apply(sw, lw);
+    return { sw, lw };
+  };
+
+  let sidebar = read('winnote.pane.sidebar', 236);
+  let list = read('winnote.pane.list', 318);
+  ({ sw: sidebar, lw: list } = clampAll(sidebar, list));
+
+  let drag = null;
+  for (const splitter of spliters) {
+    splitter.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      const currentSidebar = parseFloat(getComputedStyle(body).getPropertyValue('--sidebar-width')) || sidebar;
+      const currentList = parseFloat(getComputedStyle(body).getPropertyValue('--list-width')) || list;
+      drag = {
+        mode: splitter.dataset.split,
+        startX: event.clientX,
+        sidebar: currentSidebar,
+        list: currentList,
+      };
+      splitter.classList.add('dragging');
+      document.body.classList.add('pane-resizing');
+      splitter.setPointerCapture(event.pointerId);
+    });
+
+    splitter.addEventListener('pointermove', (event) => {
+      if (!drag) return;
+      const dx = event.clientX - drag.startX;
+      const width = app.clientWidth;
+      const minEditor = 260;
+      const reserve = 18;
+      if (drag.mode === 'sidebar') {
+        const maxSidebar = Math.min(360, width - drag.list - minEditor - reserve);
+        const next = Math.max(150, Math.min(maxSidebar, drag.sidebar + dx));
+        apply(next, drag.list);
+      } else {
+        const maxList = Math.min(520, width - drag.sidebar - minEditor - reserve);
+        const next = Math.max(210, Math.min(maxList, drag.list + dx));
+        apply(drag.sidebar, next);
+      }
+    });
+
+    const end = () => {
+      if (!drag) return;
+      splitter.classList.remove('dragging');
+      document.body.classList.remove('pane-resizing');
+      sidebar = parseFloat(getComputedStyle(body).getPropertyValue('--sidebar-width')) || sidebar;
+      list = parseFloat(getComputedStyle(body).getPropertyValue('--list-width')) || list;
+      write('winnote.pane.sidebar', sidebar);
+      write('winnote.pane.list', list);
+      drag = null;
+    };
+    splitter.addEventListener('pointerup', end);
+    splitter.addEventListener('pointercancel', end);
+  }
+
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const currentSidebar = parseFloat(getComputedStyle(body).getPropertyValue('--sidebar-width')) || sidebar;
+      const currentList = parseFloat(getComputedStyle(body).getPropertyValue('--list-width')) || list;
+      ({ sw: sidebar, lw: list } = clampAll(currentSidebar, currentList));
+      write('winnote.pane.sidebar', sidebar);
+      write('winnote.pane.list', list);
+    }, 80);
+  });
 }

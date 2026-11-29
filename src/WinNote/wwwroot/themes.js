@@ -102,35 +102,35 @@
   };
 
   const glassLight = {
-    bg: '#DDEAF7', panel: 'rgba(255,255,255,.32)', panel2: 'rgba(255,255,255,.16)',
-    text: '#122033', text2: '#40536C', text3: '#6F829A',
-    line: 'rgba(255,255,255,.62)', lineStrong: 'rgba(255,255,255,.82)',
-    hover: 'rgba(255,255,255,.3)', active: 'rgba(255,255,255,.48)',
+    bg: '#E1E6EC', panel: 'rgba(255,255,255,.48)', panel2: 'rgba(255,255,255,.30)',
+    text: '#12161D', text2: '#4D5664', text3: '#7B8493',
+    line: 'rgba(70,85,105,.14)', lineStrong: 'rgba(70,85,105,.22)',
+    hover: 'rgba(255,255,255,.34)', active: 'rgba(255,255,255,.50)',
     danger: '#D94132', dangerSoft: 'rgba(217,65,50,.1)',
-    searchBg: 'rgba(255,255,255,.32)', cardLine: 'rgba(255,255,255,.62)',
-    cardShadow: '0 8px 24px rgba(49,78,118,.15), inset 0 1px 0 rgba(255,255,255,.82)',
-    cardShadowHover: '0 18px 38px rgba(49,78,118,.24), inset 0 1px 0 rgba(255,255,255,.95)',
-    shadowLg: '0 28px 70px rgba(39,68,106,.28)',
-    toolbarShadow: '0 18px 40px rgba(39,68,106,.24)',
-    scrollThumb: 'rgba(39,68,106,.18)',
-    appBg: 'radial-gradient(52% 56% at 10% 4%, #8BC6FF 0%, transparent 62%), radial-gradient(48% 58% at 92% 8%, #D8A9FF 0%, transparent 66%), radial-gradient(56% 62% at 52% 98%, #8FF1D0 0%, transparent 66%), linear-gradient(135deg, #D9EDFF 0%, #F0E7FF 52%, #DDF9EE 100%)',
-    panelSolid: '#E7F1FF', glassBlur: '18px',
+    searchBg: 'rgba(255,255,255,.44)', cardLine: 'rgba(255,255,255,.65)',
+    cardShadow: '0 12px 30px rgba(25,40,60,.10), inset 0 1px 0 rgba(255,255,255,.82)',
+    cardShadowHover: '0 20px 44px rgba(25,40,60,.18), inset 0 1px 0 rgba(255,255,255,.94)',
+    shadowLg: '0 30px 76px rgba(25,40,60,.22)',
+    toolbarShadow: '0 18px 44px rgba(25,40,60,.18)',
+    scrollThumb: 'rgba(38,52,70,.18)',
+    appBg: 'radial-gradient(58% 54% at 12% 0%, rgba(255,255,255,.95) 0%, transparent 64%), radial-gradient(48% 46% at 92% 100%, rgba(255,255,255,.6) 0%, transparent 68%), linear-gradient(135deg, #DEE4EB 0%, #F2F4F7 50%, #D8DFE8 100%)',
+    panelSolid: '#EEF1F5', glassBlur: '26px',
   };
 
   const glassDark = {
-    bg: '#080F1D', panel: 'rgba(28,36,52,.4)', panel2: 'rgba(30,38,54,.22)',
-    text: '#F4F8FF', text2: '#BAC7DB', text3: '#8494AB',
-    line: 'rgba(255,255,255,.14)', lineStrong: 'rgba(255,255,255,.22)',
-    hover: 'rgba(255,255,255,.075)', active: 'rgba(255,255,255,.12)',
+    bg: '#0B0D10', panel: 'rgba(26,30,36,.48)', panel2: 'rgba(32,36,44,.28)',
+    text: '#F5F7FA', text2: '#C0C7D2', text3: '#8993A2',
+    line: 'rgba(255,255,255,.13)', lineStrong: 'rgba(255,255,255,.22)',
+    hover: 'rgba(255,255,255,.07)', active: 'rgba(255,255,255,.11)',
     danger: '#FF7B6B', dangerSoft: 'rgba(255,123,107,.14)',
-    searchBg: 'rgba(255,255,255,.06)', cardLine: 'rgba(255,255,255,.14)',
-    cardShadow: '0 10px 28px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.14)',
-    cardShadowHover: '0 20px 44px rgba(0,0,0,.46), inset 0 1px 0 rgba(255,255,255,.2)',
-    shadowLg: '0 30px 80px rgba(0,0,0,.56)',
-    toolbarShadow: '0 20px 46px rgba(0,0,0,.5)',
-    scrollThumb: 'rgba(255,255,255,.17)',
-    appBg: 'radial-gradient(52% 56% at 10% 4%, #123C74 0%, transparent 62%), radial-gradient(48% 58% at 92% 8%, #4A1F74 0%, transparent 66%), radial-gradient(56% 62% at 52% 98%, #0C4D43 0%, transparent 66%), linear-gradient(135deg, #070D18 0%, #0B1324 52%, #0A1A21 100%)',
-    panelSolid: '#101827', glassBlur: '20px',
+    searchBg: 'rgba(255,255,255,.07)', cardLine: 'rgba(255,255,255,.13)',
+    cardShadow: '0 14px 34px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.16)',
+    cardShadowHover: '0 22px 50px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.22)',
+    shadowLg: '0 34px 90px rgba(0,0,0,.6)',
+    toolbarShadow: '0 20px 50px rgba(0,0,0,.46)',
+    scrollThumb: 'rgba(255,255,255,.16)',
+    appBg: 'radial-gradient(58% 54% at 12% 0%, rgba(86,96,112,.28) 0%, transparent 66%), radial-gradient(48% 46% at 92% 100%, rgba(54,62,78,.24) 0%, transparent 68%), linear-gradient(135deg, #0A0C10 0%, #11141A 50%, #0B0E13 100%)',
+    panelSolid: '#111419', glassBlur: '28px',
   };
 
   const builtinThemes = [
@@ -147,7 +147,7 @@
       swatch: ['#FAFAF9', '#FFFFFF', '#222426'], light: minimalLight, dark: minimalDark,
     },
     {
-      id: 'glass', name: '液态玻璃', subtitle: 'Liquid Glass', description: '半透明玻璃、流动渐变和柔和高光。',
+      id: 'glass', name: '液态玻璃', subtitle: 'Liquid Glass', description: '中性背景上的层层玻璃：通透按钮、浮起卡片、柔和折射高光。',
       swatch: ['#DCEEFF', 'rgba(255,255,255,.56)', '#8B5CF6'], light: glassLight, dark: glassDark,
     },
   ];

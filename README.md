@@ -1,10 +1,10 @@
-# WinNote 备忘录 3.0
+# WinNote 备忘录 3.1
 
 仿华为 / 苹果 / 小米备忘录的 Windows 桌面备忘录，WPF + WebView2 界面，数据全部保存在本机。
 
 ![WinNote 界面](docs/preview.png)
 
-当前版本：**3.0.1**（WinNote 3.0）
+当前版本：**3.1.0**（WinNote 3.1）
 
 ## 这个仓库
 
@@ -15,15 +15,28 @@
 
 ## 下载
 
-- GitHub 发布页：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.0.1>
-- GitHub 直接下载：<https://github.com/WiseWang1013/WinNote/releases/download/v3.0.1/WinNote.exe>
-- GitHub 主题包：<https://github.com/WiseWang1013/WinNote/releases/download/v3.0.1/WinNote-appearance.zip>
-- Gitee 发布页：<https://gitee.com/WiseWang1013/WinNote/releases/tag/v3.0.1>
-- Gitee 直接下载：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.0.1/WinNote.exe>
-- Gitee 主题包：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.0.1/WinNote-appearance.zip>
+- GitHub 发布页：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.1.0>
+- GitHub 直接下载：<https://github.com/WiseWang1013/WinNote/releases/download/v3.1.0/WinNote.exe>
+- GitHub 主题包：<https://github.com/WiseWang1013/WinNote/releases/download/v3.1.0/WinNote-appearance.zip>
+- Gitee 发布页：<https://gitee.com/WiseWang1013/WinNote/releases/tag/v3.1.0>
+- Gitee 直接下载：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.1.0/WinNote.exe>
+- Gitee 主题包：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.1.0/WinNote-appearance.zip>
+- 旧版 3.0.1：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.0.1>
 - 旧版 3.0.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.0.0>
 - 旧版 2.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v2.0.0>
 - 旧版 1.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v1.0.0>
+
+## 3.1 新增
+
+- **主题落到每一个表面**：侧栏、列表、编辑区、工具栏、按钮、搜索框、设置卡片、笔记卡片、菜单和弹窗都使用当前主题的表面色 / 边框 / 阴影，不再只有背景色变化。
+- **顶部操作栏随滚动消失**：编辑长笔记时，顶部按钮栏先保持玻璃模糊，继续往上滚动会逐渐变模糊、上移、淡出；回到顶部再出现。
+- **三栏宽度可拖拽**：侧栏 / 列表 / 编辑区之间加入分隔条，鼠标拖动即可调整；宽度会记住，分屏或缩小窗口时自动收缩。
+- **窗口更耐缩小**：最小宽度降到 680，分屏自动适配；编辑区内部用容器查询收缩元信息、分类和图标，底部工具栏不会整排消失。
+- **液态玻璃重做**：中性背景，不铺彩色光斑；每一栏、每一个按钮、每一张卡片都有一层玻璃。使用半透明底色、模糊、内高光和细描边；高开销的位移折射层已关闭，优先保证可读性和流畅度。
+- **深色模式控制高光**：深色玻璃提高底色不透明度，减少边缘高光数量，白字优先。
+- **浅色模式用中性灰描边区分层次**，不靠大面积彩色渐变。
+- **主题格式不变**：`WinNote.registerTheme({...})` 的字段和导入方式保持原样，已有 31 套 `.js` 主题继续可导入。
+- **启动缓存**：Web 资源按版本 / 内容指纹缓存到 `data/web`，内容未变时不再每次启动重新解压。
 
 ## 3.0.1 修复
 

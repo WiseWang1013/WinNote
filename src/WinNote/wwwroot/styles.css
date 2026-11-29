@@ -2477,3 +2477,982 @@ body[data-style="glass"] .search-box {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+
+/* ==================== 3.1 Liquid Glass：中性背景、层层玻璃 ==================== */
+body[data-style="glass"] {
+  background-attachment: fixed;
+}
+body[data-style="glass"] .app {
+  padding: 10px;
+  gap: 8px;
+  background: transparent !important;
+}
+body[data-style="glass"] .app::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--app-bg) !important;
+  filter: none !important;
+  animation: none !important;
+  opacity: 1 !important;
+}
+
+body[data-style="glass"] .sidebar,
+body[data-style="glass"] .list-pane,
+body[data-style="glass"] .editor-pane,
+body[data-style="glass"] .settings-sidebar,
+body[data-style="glass"] .settings-main {
+  position: relative;
+  z-index: 1;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.20), rgba(255,255,255,.025) 46%, rgba(255,255,255,.10)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.88), rgba(255,255,255,.10) 36%, rgba(255,255,255,.58)) border-box !important;
+  border: 1px solid transparent !important;
+  backdrop-filter: blur(var(--glass-blur, 26px)) saturate(1.45) contrast(1.02);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 26px)) saturate(1.45) contrast(1.02);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.78),
+    inset 1px 0 0 rgba(255,255,255,.26),
+    inset 0 -1px 0 rgba(255,255,255,.16),
+    0 22px 52px rgba(20,38,60,.14);
+}
+body[data-theme="dark"][data-style="glass"] .sidebar,
+body[data-theme="dark"][data-style="glass"] .list-pane,
+body[data-theme="dark"][data-style="glass"] .editor-pane,
+body[data-theme="dark"][data-style="glass"] .settings-sidebar,
+body[data-theme="dark"][data-style="glass"] .settings-main {
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,.018) 46%, rgba(255,255,255,.055)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.34), rgba(255,255,255,.05) 40%, rgba(255,255,255,.18)) border-box !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.16),
+    inset 1px 0 0 rgba(255,255,255,.06),
+    inset 0 -1px 0 rgba(255,255,255,.04),
+    0 24px 58px rgba(0,0,0,.42);
+}
+
+body[data-style="glass"] .editor {
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.02) 48%, rgba(255,255,255,.07)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.56), rgba(255,255,255,.08) 42%, rgba(255,255,255,.28)) border-box !important;
+  border: 1px solid transparent !important;
+  backdrop-filter: blur(30px) saturate(1.4);
+  -webkit-backdrop-filter: blur(30px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.62),
+    inset 0 -1px 0 rgba(255,255,255,.14),
+    0 26px 64px rgba(20,38,60,.12);
+}
+body[data-theme="dark"][data-style="glass"] .editor {
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.015) 48%, rgba(255,255,255,.04)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.24), rgba(255,255,255,.04) 44%, rgba(255,255,255,.12)) border-box !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.14),
+    0 30px 70px rgba(0,0,0,.38);
+}
+body[data-style="glass"] .editor {
+  background-color: var(--panel) !important;
+  --note-bg: var(--panel) !important;
+  --note-fg: var(--text) !important;
+  color: var(--text) !important;
+}
+body[data-style="glass"] .editor .body,
+body[data-style="glass"] .editor .title-input {
+  color: var(--text) !important;
+}
+
+body[data-style="glass"] .note-card {
+  background-color: color-mix(in srgb, var(--note-bg) 44%, transparent) !important;
+  background-image:
+    linear-gradient(145deg, rgba(255,255,255,.24), rgba(255,255,255,.025) 48%, rgba(255,255,255,.10)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.88), rgba(255,255,255,.10) 40%, rgba(255,255,255,.55)) border-box !important;
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  border: 1px solid transparent !important;
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.76),
+    inset 0 -1px 0 rgba(255,255,255,.16),
+    0 14px 32px rgba(24,44,68,.12);
+}
+body[data-theme="dark"][data-style="glass"] .note-card {
+  background-color: color-mix(in srgb, var(--note-bg) 38%, transparent) !important;
+  background-image:
+    linear-gradient(145deg, rgba(255,255,255,.12), rgba(255,255,255,.018) 48%, rgba(255,255,255,.055)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.30), rgba(255,255,255,.05) 42%, rgba(255,255,255,.16)) border-box !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.15),
+    0 16px 34px rgba(0,0,0,.32);
+}
+body[data-style="glass"] .note-card.active {
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.72),
+    0 0 0 1px var(--accent),
+    0 0 0 4px var(--accent-soft),
+    0 18px 38px rgba(24,44,68,.18) !important;
+}
+
+body[data-style="glass"] .toolbar {
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.34), rgba(255,255,255,.055) 48%, rgba(255,255,255,.16)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.86), rgba(255,255,255,.12) 42%, rgba(255,255,255,.5)) border-box !important;
+  border: 1px solid transparent !important;
+  backdrop-filter: blur(26px) saturate(1.5);
+  -webkit-backdrop-filter: blur(26px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.78),
+    inset 0 -1px 0 rgba(255,255,255,.2),
+    0 18px 44px rgba(22,40,64,.2);
+}
+body[data-theme="dark"][data-style="glass"] .toolbar {
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.13), rgba(255,255,255,.02) 48%, rgba(255,255,255,.06)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.26), rgba(255,255,255,.04) 42%, rgba(255,255,255,.14)) border-box !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.15),
+    0 20px 46px rgba(0,0,0,.38);
+}
+
+body[data-style="glass"] .search-box,
+body[data-style="glass"] .settings-search {
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.42), rgba(255,255,255,.10)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.78), rgba(255,255,255,.14) 55%, rgba(255,255,255,.4)) border-box !important;
+  border: 1px solid transparent !important;
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 10px 24px rgba(20,38,60,.08);
+}
+
+body[data-style="glass"] .setting-card,
+body[data-style="glass"] .about-card,
+body[data-style="glass"] .theme-card,
+body[data-style="glass"] .profile-item,
+body[data-style="glass"] .custom-theme-item {
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.26), rgba(255,255,255,.04) 52%, rgba(255,255,255,.13)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.72), rgba(255,255,255,.08) 45%, rgba(255,255,255,.36)) border-box !important;
+  border: 1px solid transparent !important;
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.6),
+    0 12px 30px rgba(24,44,68,.08);
+}
+body[data-theme="dark"][data-style="glass"] .setting-card,
+body[data-theme="dark"][data-style="glass"] .about-card,
+body[data-theme="dark"][data-style="glass"] .theme-card,
+body[data-theme="dark"][data-style="glass"] .profile-item,
+body[data-theme="dark"][data-style="glass"] .custom-theme-item {
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,.015) 52%, rgba(255,255,255,.05)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.25), rgba(255,255,255,.04) 45%, rgba(255,255,255,.13)) border-box !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.14),
+    0 14px 32px rgba(0,0,0,.26);
+}
+
+body[data-style="glass"] .popover,
+body[data-style="glass"] .modal-card,
+body[data-style="glass"] .draw-card,
+body[data-style="glass"] .toast {
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.38), rgba(255,255,255,.06) 48%, rgba(255,255,255,.2)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.86), rgba(255,255,255,.1) 40%, rgba(255,255,255,.52)) border-box !important;
+  border: 1px solid transparent !important;
+  backdrop-filter: blur(28px) saturate(1.5);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.8),
+    inset 0 -1px 0 rgba(255,255,255,.18),
+    0 26px 70px rgba(24,44,68,.26) !important;
+}
+body[data-theme="dark"][data-style="glass"] .popover,
+body[data-theme="dark"][data-style="glass"] .modal-card,
+body[data-theme="dark"][data-style="glass"] .draw-card,
+body[data-theme="dark"][data-style="glass"] .toast {
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.12), rgba(255,255,255,.02) 48%, rgba(255,255,255,.06)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.26), rgba(255,255,255,.04) 42%, rgba(255,255,255,.14)) border-box !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.14),
+    0 28px 74px rgba(0,0,0,.5) !important;
+}
+
+body[data-style="glass"] .settings-page {
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.02) 50%, rgba(255,255,255,.08)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.54), rgba(255,255,255,.06) 44%, rgba(255,255,255,.28)) border-box !important;
+  border: 1px solid transparent !important;
+  backdrop-filter: blur(34px) saturate(1.45);
+  -webkit-backdrop-filter: blur(34px) saturate(1.45);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 34px 90px rgba(20,38,60,.16);
+}
+body[data-theme="dark"][data-style="glass"] .settings-page {
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,.015) 50%, rgba(255,255,255,.04)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.24), rgba(255,255,255,.04) 44%, rgba(255,255,255,.12)) border-box !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 34px 90px rgba(0,0,0,.42);
+}
+body[data-style="glass"] .settings-header {
+  background: linear-gradient(145deg, rgba(255,255,255,.24), rgba(255,255,255,.05)) !important;
+  border-bottom-color: rgba(255,255,255,.28) !important;
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55);
+}
+body[data-theme="dark"][data-style="glass"] .settings-header {
+  background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.02)) !important;
+  border-bottom-color: rgba(255,255,255,.12) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1);
+}
+body[data-style="glass"] .settings-scroll { background: transparent !important; }
+body[data-style="glass"] .list-head,
+body[data-style="glass"] .editor-head {
+  background: transparent !important;
+}
+
+/* 所有小按钮 / 导航 / 标签也有一层玻璃 */
+body[data-style="glass"] .new-note-btn,
+body[data-style="glass"] .settings-back,
+body[data-style="glass"] .settings-nav-item,
+body[data-style="glass"] .icon-btn,
+body[data-style="glass"] .mini-btn,
+body[data-style="glass"] .toolbar button,
+body[data-style="glass"] .modal-card button:not(.pop-item),
+body[data-style="glass"] .settings-page button:not(.theme-card):not(.swatch),
+body[data-style="glass"] .seg-btn {
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.20), rgba(255,255,255,.02) 56%, rgba(255,255,255,.075)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.48), rgba(255,255,255,.035) 52%, rgba(255,255,255,.22)) border-box !important;
+  border: 1px solid transparent !important;
+  color: var(--text) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.48),
+    inset 0 -1px 0 rgba(255,255,255,.08),
+    0 4px 12px rgba(24,44,68,.06);
+  backdrop-filter: blur(18px) saturate(1.7) brightness(1.01);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7) brightness(1.01);
+}
+body[data-theme="dark"][data-style="glass"] .new-note-btn,
+body[data-theme="dark"][data-style="glass"] .settings-back,
+body[data-theme="dark"][data-style="glass"] .settings-nav-item,
+body[data-theme="dark"][data-style="glass"] .icon-btn,
+body[data-theme="dark"][data-style="glass"] .mini-btn,
+body[data-theme="dark"][data-style="glass"] .toolbar button,
+body[data-theme="dark"][data-style="glass"] .modal-card button:not(.pop-item),
+body[data-theme="dark"][data-style="glass"] .settings-page button:not(.theme-card):not(.swatch),
+body[data-theme="dark"][data-style="glass"] .seg-btn {
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.085), rgba(255,255,255,.01) 56%, rgba(255,255,255,.035)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.22), rgba(255,255,255,.025) 52%, rgba(255,255,255,.10)) border-box !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.16),
+    inset 0 -1px 0 rgba(255,255,255,.03),
+    0 4px 12px rgba(0,0,0,.12);
+}
+
+body[data-style="glass"] .new-note-btn {
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--accent) 14%, rgba(255,255,255,.32)), rgba(255,255,255,.055)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.52), rgba(255,255,255,.06) 52%, rgba(255,255,255,.24)) border-box !important;
+  color: var(--text) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.48),
+    0 6px 18px var(--accent-shadow) !important;
+}
+body[data-theme="dark"][data-style="glass"] .new-note-btn {
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--accent) 12%, rgba(255,255,255,.06)), rgba(255,255,255,.025)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.22), rgba(255,255,255,.03) 52%, rgba(255,255,255,.10)) border-box !important;
+}
+
+body[data-style="glass"] .new-note-btn:hover,
+body[data-style="glass"] .settings-back:hover,
+body[data-style="glass"] .settings-nav-item:hover,
+body[data-style="glass"] .icon-btn:hover,
+body[data-style="glass"] .mini-btn:hover,
+body[data-style="glass"] .toolbar button:hover,
+body[data-style="glass"] .settings-page button:not(.theme-card):not(.swatch):hover,
+body[data-style="glass"] .seg-btn:hover {
+  filter: brightness(1.04);
+}
+body[data-style="glass"] .new-note-btn:active,
+body[data-style="glass"] .toolbar button:active,
+body[data-style="glass"] .icon-btn:active,
+body[data-style="glass"] .mini-btn:active {
+  filter: brightness(.98);
+}
+
+body[data-style="glass"] .nav-item,
+body[data-style="glass"] .cat-item,
+body[data-style="glass"] .tag-pill {
+  border: 1px solid transparent;
+  background: rgba(255,255,255,.035);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
+}
+body[data-style="glass"] .nav-item:hover,
+body[data-style="glass"] .cat-item:hover,
+body[data-style="glass"] .tag-pill:hover {
+  background: rgba(255,255,255,.13) !important;
+  border-color: rgba(255,255,255,.24) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4);
+}
+body[data-theme="dark"][data-style="glass"] .nav-item,
+body[data-theme="dark"][data-style="glass"] .cat-item,
+body[data-theme="dark"][data-style="glass"] .tag-pill {
+  background: rgba(255,255,255,.03);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+body[data-theme="dark"][data-style="glass"] .nav-item:hover,
+body[data-theme="dark"][data-style="glass"] .cat-item:hover,
+body[data-theme="dark"][data-style="glass"] .tag-pill:hover {
+  background: rgba(255,255,255,.08) !important;
+  border-color: rgba(255,255,255,.14) !important;
+}
+body[data-style="glass"] .nav-item.active,
+body[data-style="glass"] .cat-item.active,
+body[data-style="glass"] .tag-pill.active {
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.34), rgba(255,255,255,.1)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.7), rgba(255,255,255,.12)) border-box !important;
+  border: 1px solid transparent !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 6px 16px rgba(24,44,68,.08);
+}
+body[data-theme="dark"][data-style="glass"] .nav-item.active,
+body[data-theme="dark"][data-style="glass"] .cat-item.active,
+body[data-theme="dark"][data-style="glass"] .tag-pill.active {
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.12), rgba(255,255,255,.03)) padding-box,
+    linear-gradient(135deg, rgba(255,255,255,.25), rgba(255,255,255,.05)) border-box !important;
+}
+
+body[data-style="glass"] .pop-item {
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+body[data-style="glass"] .pop-item:hover {
+  background: linear-gradient(145deg, rgba(255,255,255,.26), rgba(255,255,255,.05)) !important;
+  border-color: rgba(255,255,255,.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5);
+}
+body[data-theme="dark"][data-style="glass"] .pop-item:hover {
+  background: linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,.02)) !important;
+  border-color: rgba(255,255,255,.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+body[data-style="glass"] input,
+body[data-style="glass"] textarea {
+  background: rgba(255,255,255,.18) !important;
+  border-color: rgba(255,255,255,.38) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.32);
+}
+body[data-theme="dark"][data-style="glass"] input,
+body[data-theme="dark"][data-style="glass"] textarea {
+  background: rgba(255,255,255,.055) !important;
+  border-color: rgba(255,255,255,.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+
+/* 性能兜底：低配只保留颜色/边框，不再实时模糊 */
+body[data-perf="low"][data-style="glass"] .sidebar,
+body[data-perf="low"][data-style="glass"] .list-pane,
+body[data-perf="low"][data-style="glass"] .editor-pane,
+body[data-perf="low"][data-style="glass"] .settings-sidebar,
+body[data-perf="low"][data-style="glass"] .settings-main,
+body[data-perf="low"][data-style="glass"] .editor,
+body[data-perf="low"][data-style="glass"] .note-card,
+body[data-perf="low"][data-style="glass"] .toolbar,
+body[data-perf="low"][data-style="glass"] .search-box,
+body[data-perf="low"][data-style="glass"] .settings-search,
+body[data-perf="low"][data-style="glass"] .setting-card,
+body[data-perf="low"][data-style="glass"] .about-card,
+body[data-perf="low"][data-style="glass"] .theme-card,
+body[data-perf="low"][data-style="glass"] .popover,
+body[data-perf="low"][data-style="glass"] .modal-card,
+body[data-perf="low"][data-style="glass"] .draw-card,
+body[data-perf="low"][data-style="glass"] .toast,
+body[data-perf="low"][data-style="glass"] .settings-page {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* ==================== 3.1 通用主题表面：每个主题都落到栏 / 按钮 / 卡片 ==================== */
+body[data-style]:not([data-style="glass"]) .sidebar,
+body[data-style]:not([data-style="glass"]) .list-pane,
+body[data-style]:not([data-style="glass"]) .editor-pane,
+body[data-style]:not([data-style="glass"]) .settings-sidebar,
+body[data-style]:not([data-style="glass"]) .settings-main {
+  background: var(--surface-panel) !important;
+  border-color: var(--surface-border) !important;
+}
+
+body[data-style]:not([data-style="glass"]) .toolbar,
+body[data-style]:not([data-style="glass"]) .search-box,
+body[data-style]:not([data-style="glass"]) .settings-search,
+body[data-style]:not([data-style="glass"]) .setting-card,
+body[data-style]:not([data-style="glass"]) .about-card,
+body[data-style]:not([data-style="glass"]) .theme-card,
+body[data-style]:not([data-style="glass"]) .profile-item,
+body[data-style]:not([data-style="glass"]) .custom-theme-item,
+body[data-style]:not([data-style="glass"]) .popover,
+body[data-style]:not([data-style="glass"]) .modal-card,
+body[data-style]:not([data-style="glass"]) .draw-card,
+body[data-style]:not([data-style="glass"]) .toast,
+body[data-style]:not([data-style="glass"]) .settings-page,
+body[data-style]:not([data-style="glass"]) .editor {
+  background: var(--surface-card) !important;
+  border: 1px solid var(--surface-border) !important;
+  box-shadow: var(--surface-shadow) !important;
+}
+
+body[data-style]:not([data-style="glass"]) .note-card {
+  border-color: var(--surface-border) !important;
+  box-shadow: var(--surface-shadow) !important;
+}
+
+body[data-style]:not([data-style="glass"]) .new-note-btn,
+body[data-style]:not([data-style="glass"]) .toolbar button,
+body[data-style]:not([data-style="glass"]) .icon-btn,
+body[data-style]:not([data-style="glass"]) .mini-btn,
+body[data-style]:not([data-style="glass"]) .settings-back,
+body[data-style]:not([data-style="glass"]) .settings-nav-item,
+body[data-style]:not([data-style="glass"]) .seg-btn,
+body[data-style]:not([data-style="glass"]) .modal-card button:not(.pop-item),
+body[data-style]:not([data-style="glass"]) .settings-page button:not(.theme-card):not(.swatch) {
+  background: var(--surface-card) !important;
+  border: 1px solid var(--surface-border) !important;
+  color: var(--text) !important;
+  box-shadow: var(--surface-shadow) !important;
+}
+
+body[data-style]:not([data-style="glass"]) .new-note-btn {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface-card)) !important;
+}
+
+body[data-style]:not([data-style="glass"]) .new-note-btn:hover,
+body[data-style]:not([data-style="glass"]) .toolbar button:hover,
+body[data-style]:not([data-style="glass"]) .icon-btn:hover,
+body[data-style]:not([data-style="glass"]) .mini-btn:hover,
+body[data-style]:not([data-style="glass"]) .settings-back:hover,
+body[data-style]:not([data-style="glass"]) .settings-nav-item:hover,
+body[data-style]:not([data-style="glass"]) .seg-btn:hover,
+body[data-style]:not([data-style="glass"]) .modal-card button:not(.pop-item):hover,
+body[data-style]:not([data-style="glass"]) .settings-page button:not(.theme-card):not(.swatch):hover {
+  background: var(--hover) !important;
+}
+
+body[data-style]:not([data-style="glass"]) .toolbar button.active,
+body[data-style]:not([data-style="glass"]) .settings-nav-item.active {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+
+body[data-style]:not([data-style="glass"]) .nav-item,
+body[data-style]:not([data-style="glass"]) .cat-item,
+body[data-style]:not([data-style="glass"]) .tag-pill {
+  border: 1px solid transparent;
+  background: transparent;
+}
+
+body[data-style]:not([data-style="glass"]) .nav-item:hover,
+body[data-style]:not([data-style="glass"]) .cat-item:hover,
+body[data-style]:not([data-style="glass"]) .tag-pill:hover {
+  background: var(--hover) !important;
+  border-color: var(--surface-border) !important;
+}
+
+body[data-style]:not([data-style="glass"]) .tag-pill.active,
+body[data-style]:not([data-style="glass"]) .cat-item.active,
+body[data-style]:not([data-style="glass"]) .nav-item.active {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent) !important;
+}
+
+body[data-style]:not([data-style="glass"]) .pop-item {
+  border: 1px solid transparent;
+}
+body[data-style]:not([data-style="glass"]) .pop-item:hover {
+  background: var(--hover) !important;
+  border-color: var(--surface-border) !important;
+}
+
+body[data-style="glass"] .sidebar,
+body[data-style="glass"] .list-pane,
+body[data-style="glass"] .editor-pane,
+body[data-style="glass"] .settings-sidebar,
+body[data-style="glass"] .settings-main,
+body[data-style="glass"] .editor,
+body[data-style="glass"] .toolbar,
+body[data-style="glass"] .note-card,
+body[data-style="glass"] .setting-card,
+body[data-style="glass"] .about-card,
+body[data-style="glass"] .theme-card,
+body[data-style="glass"] .profile-item,
+body[data-style="glass"] .custom-theme-item,
+body[data-style="glass"] .search-box,
+body[data-style="glass"] .settings-search,
+body[data-style="glass"] .popover,
+body[data-style="glass"] .modal-card,
+body[data-style="glass"] .draw-card,
+body[data-style="glass"] .toast,
+body[data-style="glass"] .settings-page {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+body[data-style="glass"] .sidebar::before,
+body[data-style="glass"] .list-pane::before,
+body[data-style="glass"] .editor-pane::before,
+body[data-style="glass"] .settings-sidebar::before,
+body[data-style="glass"] .settings-main::before,
+body[data-style="glass"] .editor::before,
+body[data-style="glass"] .toolbar::before,
+body[data-style="glass"] .note-card::before,
+body[data-style="glass"] .setting-card::before,
+body[data-style="glass"] .about-card::before,
+body[data-style="glass"] .theme-card::before,
+body[data-style="glass"] .profile-item::before,
+body[data-style="glass"] .custom-theme-item::before,
+body[data-style="glass"] .search-box::before,
+body[data-style="glass"] .settings-search::before,
+body[data-style="glass"] .popover::before,
+body[data-style="glass"] .modal-card::before,
+body[data-style="glass"] .draw-card::before,
+body[data-style="glass"] .toast::before,
+body[data-style="glass"] .settings-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  backdrop-filter: blur(4px) saturate(1.25);
+  -webkit-backdrop-filter: blur(4px) saturate(1.25);
+  filter: url(#lg-dist);
+  opacity: .52;
+}
+
+body[data-style="glass"] .sidebar > *,
+body[data-style="glass"] .list-pane > *,
+body[data-style="glass"] .editor-pane > *,
+body[data-style="glass"] .settings-sidebar > *,
+body[data-style="glass"] .settings-main > *,
+body[data-style="glass"] .editor > *,
+body[data-style="glass"] .toolbar > *,
+body[data-style="glass"] .note-card > *,
+body[data-style="glass"] .setting-card > *,
+body[data-style="glass"] .about-card > *,
+body[data-style="glass"] .theme-card > *,
+body[data-style="glass"] .popover > *,
+body[data-style="glass"] .modal-card > *,
+body[data-style="glass"] .draw-card > *,
+body[data-style="glass"] .toast > *,
+body[data-style="glass"] .settings-page > * {
+  position: relative;
+  z-index: 1;
+}
+
+body[data-perf="low"][data-style="glass"] .sidebar::before,
+body[data-perf="low"][data-style="glass"] .list-pane::before,
+body[data-perf="low"][data-style="glass"] .editor-pane::before,
+body[data-perf="low"][data-style="glass"] .settings-sidebar::before,
+body[data-perf="low"][data-style="glass"] .settings-main::before,
+body[data-perf="low"][data-style="glass"] .editor::before,
+body[data-perf="low"][data-style="glass"] .toolbar::before,
+body[data-perf="low"][data-style="glass"] .note-card::before,
+body[data-perf="low"][data-style="glass"] .setting-card::before,
+body[data-perf="low"][data-style="glass"] .about-card::before,
+body[data-perf="low"][data-style="glass"] .theme-card::before,
+body[data-perf="low"][data-style="glass"] .profile-item::before,
+body[data-perf="low"][data-style="glass"] .custom-theme-item::before,
+body[data-perf="low"][data-style="glass"] .search-box::before,
+body[data-perf="low"][data-style="glass"] .settings-search::before,
+body[data-perf="low"][data-style="glass"] .popover::before,
+body[data-perf="low"][data-style="glass"] .modal-card::before,
+body[data-perf="low"][data-style="glass"] .draw-card::before,
+body[data-perf="low"][data-style="glass"] .toast::before,
+body[data-perf="low"][data-style="glass"] .settings-page::before {
+  display: none !important;
+}
+
+/* 3.1.0 最终色阶：深色不堆高光，文字优先 */
+body[data-style="glass"] .sidebar,
+body[data-style="glass"] .list-pane,
+body[data-style="glass"] .editor-pane,
+body[data-style="glass"] .settings-sidebar,
+body[data-style="glass"] .settings-main {
+  background: rgba(255,255,255,.52) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.72),
+    0 22px 52px rgba(20,38,60,.14) !important;
+}
+body[data-style="glass"] .editor {
+  background: rgba(255,255,255,.62) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.72),
+    0 26px 64px rgba(20,38,60,.12) !important;
+  --note-bg: rgba(255,255,255,.62) !important;
+  --note-fg: var(--text) !important;
+}
+body[data-style="glass"] .toolbar {
+  background: rgba(255,255,255,.58) !important;
+}
+body[data-theme="dark"][data-style="glass"] .sidebar,
+body[data-theme="dark"][data-style="glass"] .list-pane,
+body[data-theme="dark"][data-style="glass"] .editor-pane,
+body[data-theme="dark"][data-style="glass"] .settings-sidebar,
+body[data-theme="dark"][data-style="glass"] .settings-main {
+  background: rgba(12,15,20,.66) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.08),
+    0 24px 58px rgba(0,0,0,.42) !important;
+}
+body[data-theme="dark"][data-style="glass"] .editor {
+  background: rgba(12,15,20,.78) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.08),
+    0 30px 70px rgba(0,0,0,.4) !important;
+  --note-bg: rgba(12,15,20,.78) !important;
+  --note-fg: var(--text) !important;
+}
+body[data-theme="dark"][data-style="glass"] .toolbar {
+  background: rgba(22,26,33,.78) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.1),
+    0 20px 46px rgba(0,0,0,.38) !important;
+}
+
+/* 浅色：只用中性灰描边区分层次，不靠高光/彩色 */
+body[data-theme="light"][data-style="glass"] .sidebar,
+body[data-theme="light"][data-style="glass"] .list-pane,
+body[data-theme="light"][data-style="glass"] .editor-pane,
+body[data-theme="light"][data-style="glass"] .settings-sidebar,
+body[data-theme="light"][data-style="glass"] .settings-main {
+  border-color: rgba(70,85,105,.16) !important;
+  background: rgba(255,255,255,.56) !important;
+}
+body[data-theme="light"][data-style="glass"] .toolbar {
+  background: rgba(239,243,248,.82) !important;
+  border-color: rgba(70,85,105,.18) !important;
+}
+body[data-theme="light"][data-style="glass"] .editor {
+  border-color: rgba(70,85,105,.16) !important;
+  background: rgba(255,255,255,.66) !important;
+}
+body[data-theme="light"][data-style="glass"] .new-note-btn,
+body[data-theme="light"][data-style="glass"] .toolbar button,
+body[data-theme="light"][data-style="glass"] .icon-btn,
+body[data-theme="light"][data-style="glass"] .mini-btn,
+body[data-theme="light"][data-style="glass"] .settings-back,
+body[data-theme="light"][data-style="glass"] .settings-nav-item,
+body[data-theme="light"][data-style="glass"] .seg-btn,
+body[data-theme="light"][data-style="glass"] .modal-card button:not(.pop-item),
+body[data-theme="light"][data-style="glass"] .settings-page button:not(.theme-card):not(.swatch) {
+  background: linear-gradient(145deg, rgba(255,255,255,.72), rgba(214,222,232,.44)) !important;
+  border-color: rgba(70,85,105,.18) !important;
+  color: #1A1C20 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.92),
+    0 4px 12px rgba(20,40,60,.08) !important;
+}
+body[data-theme="light"][data-style="glass"] .new-note-btn {
+  background: linear-gradient(145deg, rgba(213,228,248,.78), rgba(255,255,255,.5)) !important;
+}
+body[data-theme="light"][data-style="glass"] .search-box,
+body[data-theme="light"][data-style="glass"] .settings-search {
+  background: rgba(255,255,255,.56) !important;
+  border-color: rgba(70,85,105,.16) !important;
+}
+body[data-theme="light"][data-style="glass"] .popover,
+body[data-theme="light"][data-style="glass"] .modal-card,
+body[data-theme="light"][data-style="glass"] .draw-card,
+body[data-theme="light"][data-style="glass"] .toast,
+body[data-theme="light"][data-style="glass"] .setting-card,
+body[data-theme="light"][data-style="glass"] .about-card,
+body[data-theme="light"][data-style="glass"] .theme-card {
+  border-color: rgba(70,85,105,.16) !important;
+}
+
+/* 3.1.0 稳定性修正：恢复弹层定位，关掉高开销折射层 */
+body[data-style="glass"] .popover {
+  position: absolute !important;
+  max-width: calc(100vw - 24px);
+}
+body[data-style="glass"] .settings-page {
+  position: fixed !important;
+}
+body[data-style="glass"] .toast,
+body[data-style="glass"] .modal-card,
+body[data-style="glass"] .draw-card {
+  position: relative;
+}
+
+body[data-style="glass"] .sidebar::before,
+body[data-style="glass"] .list-pane::before,
+body[data-style="glass"] .editor-pane::before,
+body[data-style="glass"] .settings-sidebar::before,
+body[data-style="glass"] .settings-main::before,
+body[data-style="glass"] .editor::before,
+body[data-style="glass"] .toolbar::before,
+body[data-style="glass"] .note-card::before,
+body[data-style="glass"] .setting-card::before,
+body[data-style="glass"] .about-card::before,
+body[data-style="glass"] .theme-card::before,
+body[data-style="glass"] .profile-item::before,
+body[data-style="glass"] .custom-theme-item::before,
+body[data-style="glass"] .search-box::before,
+body[data-style="glass"] .settings-search::before,
+body[data-style="glass"] .popover::before,
+body[data-style="glass"] .modal-card::before,
+body[data-style="glass"] .draw-card::before,
+body[data-style="glass"] .toast::before,
+body[data-style="glass"] .settings-page::before {
+  display: none !important;
+}
+
+/* 小控件不再单独做 backdrop 模糊，靠半透明底色和描边表现玻璃 */
+body[data-style="glass"] .note-card,
+body[data-style="glass"] .setting-card,
+body[data-style="glass"] .about-card,
+body[data-style="glass"] .theme-card,
+body[data-style="glass"] .profile-item,
+body[data-style="glass"] .custom-theme-item,
+body[data-style="glass"] .search-box,
+body[data-style="glass"] .settings-search,
+body[data-style="glass"] .new-note-btn,
+body[data-style="glass"] .toolbar button,
+body[data-style="glass"] .icon-btn,
+body[data-style="glass"] .mini-btn,
+body[data-style="glass"] .settings-back,
+body[data-style="glass"] .settings-nav-item,
+body[data-style="glass"] .seg-btn,
+body[data-style="glass"] .modal-card button:not(.pop-item),
+body[data-style="glass"] .settings-page button:not(.theme-card):not(.swatch) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 设置页和主题卡提高可读性，避免整页泛白 */
+body[data-style="glass"] .settings-page {
+  background: rgba(246,248,251,.96) !important;
+}
+body[data-theme="dark"][data-style="glass"] .settings-page {
+  background: rgba(13,16,21,.96) !important;
+}
+body[data-style="glass"] .settings-main,
+body[data-style="glass"] .settings-sidebar {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body[data-style="glass"] .theme-card,
+body[data-style="glass"] .setting-card,
+body[data-style="glass"] .about-card,
+body[data-style="glass"] .profile-item,
+body[data-style="glass"] .custom-theme-item {
+  background: rgba(255,255,255,.86) !important;
+  border-color: rgba(70,85,105,.16) !important;
+  box-shadow: none !important;
+}
+body[data-theme="dark"][data-style="glass"] .theme-card,
+body[data-theme="dark"][data-style="glass"] .setting-card,
+body[data-theme="dark"][data-style="glass"] .about-card,
+body[data-theme="dark"][data-style="glass"] .profile-item,
+body[data-theme="dark"][data-style="glass"] .custom-theme-item {
+  background: rgba(27,31,38,.92) !important;
+  border-color: rgba(255,255,255,.12) !important;
+}
+
+body[data-style="glass"] .app {
+  background: var(--app-bg) !important;
+}
+body[data-theme="dark"][data-style="glass"] .toolbar {
+  background: rgba(20,24,31,.92) !important;
+}
+body[data-theme="light"][data-style="glass"] .toolbar {
+  background: rgba(246,249,252,.92) !important;
+}
+body[data-theme="dark"][data-style="glass"] .search-box,
+body[data-theme="dark"][data-style="glass"] .settings-search {
+  background: rgba(21,25,31,.82) !important;
+}
+body[data-theme="light"][data-style="glass"] .search-box,
+body[data-theme="light"][data-style="glass"] .settings-search {
+  background: rgba(255,255,255,.72) !important;
+}
+
+/* 列表/编辑区内部滚动，外层负责圆角裁切；弹层仍保持 visible */
+body[data-style="glass"] .sidebar,
+body[data-style="glass"] .list-pane,
+body[data-style="glass"] .editor-pane,
+body[data-style="glass"] .editor,
+body[data-style="glass"] .settings-main {
+  overflow: hidden !important;
+}
+body[data-style="glass"] .sidebar-scroll,
+body[data-style="glass"] .note-list,
+body[data-style="glass"] .editor-scroll,
+body[data-style="glass"] .settings-scroll {
+  overscroll-behavior: contain;
+}
+
+/* 顶部操作栏随滚动逐渐模糊、上移、消失；回到顶部再出现 */
+body[data-style="glass"] .editor {
+  position: relative;
+}
+body[data-style="glass"] .editor-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  height: 54px;
+  padding: 0 18px 0 24px;
+  background: rgba(12,15,20,.82) !important;
+  border-bottom: 1px solid rgba(255,255,255,.10) !important;
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  box-shadow: 0 8px 24px rgba(0,0,0,.22);
+  transform: translateY(calc(var(--head-hide, 0) * -100%));
+  opacity: calc(1 - var(--head-hide, 0));
+  filter: blur(calc(var(--head-hide, 0) * 8px));
+  will-change: transform, opacity, filter;
+}
+body[data-theme="light"][data-style="glass"] .editor-head {
+  background: rgba(250,252,255,.9) !important;
+  border-bottom-color: rgba(70,85,105,.14) !important;
+  box-shadow: 0 8px 24px rgba(25,40,60,.10);
+}
+body[data-style="glass"] .editor-scroll {
+  padding-top: 54px;
+}
+body[data-style="glass"] .editor-head.head-hidden {
+  pointer-events: none;
+}
+body[data-style="glass"] .popover,
+body[data-style="glass"] .modal-card,
+body[data-style="glass"] .draw-card {
+  backdrop-filter: blur(20px) saturate(1.35) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.35) !important;
+}
+
+/* ==================== 3.1.0 三栏可拖拽 + 小窗适配 ==================== */
+:root {
+  --sidebar-width: 236px;
+  --list-width: 318px;
+}
+.sidebar {
+  width: clamp(150px, var(--sidebar-width), 360px) !important;
+  min-width: 150px !important;
+  flex: 0 1 auto !important;
+}
+.list-pane {
+  width: clamp(210px, var(--list-width), 520px) !important;
+  min-width: 210px !important;
+  flex: 0 1 auto !important;
+}
+.editor-pane {
+  min-width: 260px !important;
+}
+.pane-splitter {
+  flex: none;
+  width: 6px;
+  margin: 0 -3px;
+  cursor: col-resize;
+  position: relative;
+  z-index: 8;
+  touch-action: none;
+  background: transparent;
+}
+.pane-splitter::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 2.5px;
+  width: 1px;
+  border-radius: 2px;
+  background: var(--line-strong, var(--line));
+  opacity: 0;
+  transition: opacity .15s ease, background .15s ease;
+}
+.pane-splitter:hover::after,
+.pane-splitter.dragging::after {
+  opacity: .75;
+  background: var(--accent);
+}
+body.pane-resizing,
+body.pane-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+/* 小窗下让按钮先收缩，不消失 */
+.toolbar {
+  max-width: calc(100% - 16px);
+}
+.toolbar button {
+  width: clamp(38px, 8vw, 56px) !important;
+  height: 46px;
+}
+.editor-pane {
+  container-type: inline-size;
+}
+@container (max-width: 540px) {
+  .editor-meta {
+    max-width: 30%;
+    font-size: 10.5px;
+  }
+  .cat-chip {
+    max-width: 76px;
+    font-size: 10px;
+  }
+  .editor-actions {
+    gap: 0;
+  }
+  .editor-actions .icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+}
+@container (max-width: 410px) {
+  .editor-meta,
+  .cat-chip {
+    display: none;
+  }
+  .editor-actions .icon-btn {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+/* 圆角不再靠 overflow:hidden 裁切，避免弹层和按钮被切掉 */
+body[data-style="glass"] .sidebar,
+body[data-style="glass"] .list-pane,
+body[data-style="glass"] .editor-pane,
+body[data-style="glass"] .settings-sidebar,
+body[data-style="glass"] .settings-main,
+body[data-style="glass"] .editor,
+body[data-style="glass"] .toolbar,
+body[data-style="glass"] .note-card,
+body[data-style="glass"] .setting-card,
+body[data-style="glass"] .about-card,
+body[data-style="glass"] .theme-card,
+body[data-style="glass"] .profile-item,
+body[data-style="glass"] .custom-theme-item,
+body[data-style="glass"] .search-box,
+body[data-style="glass"] .settings-search,
+body[data-style="glass"] .popover,
+body[data-style="glass"] .modal-card,
+body[data-style="glass"] .draw-card,
+body[data-style="glass"] .toast,
+body[data-style="glass"] .settings-page {
+  overflow: visible !important;
+}
