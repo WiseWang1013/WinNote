@@ -4,7 +4,7 @@
 
 ![WinNote 界面](docs/preview.png)
 
-当前版本：**3.1.0**（WinNote 3.1）
+当前版本：**3.1.1**（WinNote 3.1 圆角修复）
 
 ## 这个仓库
 
@@ -15,16 +15,23 @@
 
 ## 下载
 
-- GitHub 发布页：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.1.0>
-- GitHub 直接下载：<https://github.com/WiseWang1013/WinNote/releases/download/v3.1.0/WinNote.exe>
-- GitHub 主题包：<https://github.com/WiseWang1013/WinNote/releases/download/v3.1.0/WinNote-appearance.zip>
-- Gitee 发布页：<https://gitee.com/WiseWang1013/WinNote/releases/tag/v3.1.0>
-- Gitee 直接下载：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.1.0/WinNote.exe>
-- Gitee 主题包：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.1.0/WinNote-appearance.zip>
+- GitHub 发布页：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.1.1>
+- GitHub 直接下载：<https://github.com/WiseWang1013/WinNote/releases/download/v3.1.1/WinNote.exe>
+- GitHub 主题包：<https://github.com/WiseWang1013/WinNote/releases/download/v3.1.1/WinNote-appearance.zip>
+- Gitee 发布页：<https://gitee.com/WiseWang1013/WinNote/releases/tag/v3.1.1>
+- Gitee 直接下载：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.1.1/WinNote.exe>
+- Gitee 主题包：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.1.1/WinNote-appearance.zip>
+- 旧版 3.1.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.1.0>
 - 旧版 3.0.1：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.0.1>
 - 旧版 3.0.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.0.0>
 - 旧版 2.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v2.0.0>
 - 旧版 1.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v1.0.0>
+
+## 3.1.1 修复
+
+- 修复圆角选择里的“苹果连续圆角”和所有预览变成矩形的问题。
+- 移除 WebView2 里会把整页圆角渲染成直角的 `corner-shape: superellipse(...)` 写法，圆角改回稳定的 `border-radius`。
+- 31 套自定义主题和导入方式不变。
 
 ## 3.1 新增
 

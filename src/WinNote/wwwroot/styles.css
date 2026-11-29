@@ -102,7 +102,6 @@ button {
 .count-pill,
 .mini-btn,
 figure.img {
-  corner-shape: superellipse(4);
 }
 
 button:focus-visible, input:focus-visible, [contenteditable]:focus-visible {
@@ -1803,12 +1802,6 @@ body[data-radius="large"] { --radius: 22px; --radius-sm: 14px; --radius-lg: 30px
 body[data-radius="squircle"] { --radius: 18px; --radius-sm: 12px; --radius-lg: 26px; --radius-xl: 30px; }
 body[data-radius="superround"] { --radius: 34px; --radius-sm: 22px; --radius-lg: 46px; --radius-xl: 54px; }
 
-body[data-radius="square"] * { corner-shape: round; }
-body[data-radius="soft"] * { corner-shape: round; }
-body[data-radius="round"] * { corner-shape: round; }
-body[data-radius="large"] * { corner-shape: round; }
-body[data-radius="squircle"] * { corner-shape: superellipse(4); }
-body[data-radius="superround"] * { corner-shape: round; }
 
 body {
   background: var(--app-bg, var(--bg));
@@ -2140,7 +2133,7 @@ body[data-anim="off"] *::after {
 .radius-card[data-radius-id="soft"] .radius-demo { border-radius: 5px; }
 .radius-card[data-radius-id="round"] .radius-demo { border-radius: 9px; }
 .radius-card[data-radius-id="large"] .radius-demo { border-radius: 14px; }
-.radius-card[data-radius-id="squircle"] .radius-demo { border-radius: 13px; corner-shape: superellipse(4); }
+.radius-card[data-radius-id="squircle"] .radius-demo { border-radius: 15px; }
 .radius-card[data-radius-id="superround"] .radius-demo { border-radius: 22px; }
 .radius-card strong { display: block; font-size: 10.5px; font-weight: 600; }
 .radius-card span { display: block; margin-top: 2px; font-size: 9px; color: var(--text-3); }
