@@ -2450,6 +2450,96 @@ async function lockPrivateProfile() {
   }
 }
 
+async function openTransferDialog() {
+  const profiles = (state.profile?.profiles || []).filter((profile) => profile.id !== state.profile?.id);
+  if (!profiles.length) {
+    toast('没有其他数据文件夹可读取', 'error');
+    return;
+  }
+
+  const sourceOptions = profiles
+    .map((profile) => `<option value="${escapeHtml(profile.id)}">${escapeHtml(profile.name)}${profile.private ? ' · 私密' : ''}</option>`)
+    .join('');
+
+  showModal(`
+    <h3>跨数据文件夹传输</h3>
+    <p>从另一个数据文件夹选择笔记，导入到当前文件夹「${escapeHtml(state.profile?.name || '')}」。当前目标如果是私密文件夹，会自动加密。</p>
+    <div class="field-stack">
+      <label for="transferSource">来源数据文件夹</label>
+      <select id="transferSource">${sourceOptions}</select>
+    </div>
+    <div class="field-stack">
+      <label for="transferPassword">来源私密文件夹密码（如果来源是私密文件夹）</label>
+      <input id="transferPassword" type="password" autocomplete="off" spellcheck="false" placeholder="非私密文件夹留空">
+    </div>
+    <div class="modal-actions" style="justify-content:space-between">
+      <button class="btn ghost" type="button" id="transferLoad">读取笔记</button>
+      <span style="display:flex;gap:8px">
+        <button class="btn ghost" type="button" data-transfer-cancel>取消</button>
+        <button class="btn primary" type="button" id="transferImport" disabled>导入所选</button>
+      </span>
+    </div>
+    <div class="transfer-list" id="transferNoteList"><p class="setting-note">选择来源后点「读取笔记」。</p></div>`);
+
+  dom.modalCard.querySelector('[data-transfer-cancel]').addEventListener('click', () => closeModal(false));
+
+  const loadButton = dom.modalCard.querySelector('#transferLoad');
+  const importButton = dom.modalCard.querySelector('#transferImport');
+  const list = dom.modalCard.querySelector('#transferNoteList');
+
+  const load = async () => {
+    const sourceId = dom.modalCard.querySelector('#transferSource').value;
+    const password = dom.modalCard.querySelector('#transferPassword').value;
+    loadButton.disabled = true;
+    importButton.disabled = true;
+    list.innerHTML = '<p class="setting-note">正在读取...</p>';
+    try {
+      const result = await call('listProfileNotes', { id: sourceId, password });
+      if (result.locked) {
+        list.innerHTML = '<p class="setting-note">这个来源是私密文件夹，请填写密码后再读取。</p>';
+        return;
+      }
+      if (!result.notes?.length) {
+        list.innerHTML = '<p class="setting-note">这个数据文件夹没有可导入的笔记。</p>';
+        return;
+      }
+      list.innerHTML = result.notes.map((note, index) => `
+        <label class="transfer-note">
+          <input type="checkbox" data-transfer-note="${escapeHtml(note.id)}">
+          <span><strong>${escapeHtml(note.title || '无标题')}</strong>
+          <small>${escapeHtml((note.text || '').slice(0, 120))}</small></span>
+        </label>`).join('');
+      importButton.disabled = false;
+    } catch (error) {
+      list.innerHTML = `<p class="setting-note">读取失败：${escapeHtml(error.message)}</p>`;
+    } finally {
+      loadButton.disabled = false;
+    }
+  };
+
+  loadButton.addEventListener('click', load);
+  importButton.addEventListener('click', async () => {
+    const sourceId = dom.modalCard.querySelector('#transferSource').value;
+    const password = dom.modalCard.querySelector('#transferPassword').value;
+    const noteIds = Array.from(list.querySelectorAll('[data-transfer-note]:checked')).map((input) => input.dataset.transferNote);
+    if (!noteIds.length) {
+      toast('先选择要导入的笔记', 'error');
+      return;
+    }
+
+    importButton.disabled = true;
+    try {
+      const result = await call('importProfileNotes', { sourceId, password, noteIds });
+      closeModal(false);
+      await applyProfileData(result.data);
+      toast(`已导入 ${result.added} 条笔记`);
+    } catch (error) {
+      importButton.disabled = false;
+      toast('导入失败：' + error.message, 'error');
+    }
+  });
+}
+
 function updateVaultStatus() {
   if (!dom.vaultStatusText) return;
   if (!state.vault?.isPrivate) {

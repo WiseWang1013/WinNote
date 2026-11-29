@@ -1,4 +1,4 @@
-﻿/* ============ 鍩虹涓庝富棰?============ */
+/* ============ 鍩虹涓庝富棰?============ */
 :root {
   --bg: #F2F3F5;
   --panel: #FFFFFF;
@@ -2161,6 +2161,12 @@ body[data-anim="off"] *::after {
 
 .profile-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
 .profile-item { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border: 1px solid var(--line); background: var(--panel-2); border-radius: var(--radius-sm); }
+.transfer-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow: auto; margin-top: 12px; padding-right: 4px; }
+.transfer-note { display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel); cursor: pointer; }
+.transfer-note input { margin-top: 3px; }
+.transfer-note span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.transfer-note strong { font-size: 12px; font-weight: 600; }
+.transfer-note small { color: var(--text-3); font-size: 10px; line-height: 1.45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 520px; }
 .profile-item.active { border-color: var(--accent); background: var(--accent-soft); }
 .profile-main { flex: 1; min-width: 0; }
 .profile-name { font-size: 11.5px; font-weight: 600; }

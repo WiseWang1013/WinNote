@@ -416,11 +416,8 @@ public sealed class NoteStore
         Directory.CreateDirectory(_vaultFilesDir);
         ImagesDir = Path.Combine(_sessionDir, "images");
         FilesDir = Path.Combine(_sessionDir, "files");
-        if (!_locked)
-        {
-            Directory.CreateDirectory(ImagesDir);
-            Directory.CreateDirectory(FilesDir);
-        }
+        Directory.CreateDirectory(ImagesDir);
+        Directory.CreateDirectory(FilesDir);
     }
 
     private void RestorePrivateMedia()

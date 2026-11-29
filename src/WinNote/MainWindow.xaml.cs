@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -80,6 +81,8 @@ public partial class MainWindow : Window
         var webDir = WebAssets.Extract();
         var userDataDir = Path.Combine(_store.DataDir, "WebView2");
         Directory.CreateDirectory(userDataDir);
+        Directory.CreateDirectory(_store.ImagesDir);
+        Directory.CreateDirectory(_store.FilesDir);
 
         var environment = await CoreWebView2Environment.CreateAsync(null, userDataDir);
         await Web.EnsureCoreWebView2Async(environment);
@@ -382,23 +385,113 @@ public partial class MainWindow : Window
                     break;
                 }
 
-                case "createPrivateProfile":
+                case "listProfileNotes":
                 {
-                    var name = PayloadString(payload, "name") ?? "私密数据文件夹";
-                    var password = PayloadString(payload, "password") ?? "";
-                    if (password.Length < 4)
+                    var id = PayloadString(payload, "id") ?? "";
+                    var profile = _profiles.Profiles.FirstOrDefault(item => item.Id == id)
+                                  ?? throw new InvalidOperationException("找不到这个数据文件夹。");
+                    var source = new NoteStore(profile.Path);
+                    source.Load();
+                    if (source.IsPrivate && source.IsLocked)
                     {
-                        throw new InvalidOperationException("私密文件夹密码至少 4 位。");
+                        var password = PayloadString(payload, "password") ?? "";
+                        if (string.IsNullOrEmpty(password))
+                        {
+                            source.Lock();
+                            Reply(message, new
+                            {
+                                locked = true,
+                                profile = new { id = profile.Id, name = profile.Name, path = profile.Path, isPrivate = true },
+                                notes = Array.Empty<object>(),
+                            });
+                            break;
+                        }
+                        source.Unlock(password);
                     }
 
-                    var profile = _profiles.Add(name, null, true);
-                    _store.SwitchTo(profile.Path);
-                    _store.EnablePrivate(password);
-                    _theme = _store.Theme;
-                    _importer = new ImportService(_store.ImagesDir);
-                    ApplyTheme(_theme);
-                    RemapMediaHosts();
-                    Reply(message, BuildDataPayload());
+                    var summaries = source.Notes
+                        .Where(note => !note.Deleted)
+                        .OrderByDescending(note => note.UpdatedAt)
+                        .Select(note => new
+                        {
+                            id = note.Id,
+                            title = note.Title,
+                            text = note.Text,
+                            updatedAt = note.UpdatedAt,
+                            locked = note.Locked,
+                        })
+                        .ToList();
+                    source.Lock();
+                    Reply(message, new
+                    {
+                        locked = false,
+                        profile = new { id = profile.Id, name = profile.Name, path = profile.Path, isPrivate = profile.Private },
+                        notes = summaries,
+                    });
+                    break;
+                }
+
+                case "importProfileNotes":
+                {
+                    var sourceId = PayloadString(payload, "sourceId") ?? "";
+                    var password = PayloadString(payload, "password") ?? "";
+                    var selected = payload.TryGetProperty("noteIds", out var idsElement)
+                        ? idsElement.EnumerateArray().Select(item => item.GetString() ?? "").Where(item => item.Length > 0).ToHashSet()
+                        : new HashSet<string>();
+                    if (selected.Count == 0)
+                    {
+                        throw new InvalidOperationException("没有选择要导入的笔记。");
+                    }
+
+                    var profile = _profiles.Profiles.FirstOrDefault(item => item.Id == sourceId)
+                                  ?? throw new InvalidOperationException("找不到来源数据文件夹。");
+                    if (profile.Id == _profiles.ActiveId)
+                    {
+                        throw new InvalidOperationException("来源不能是当前数据文件夹。");
+                    }
+
+                    var source = new NoteStore(profile.Path);
+                    source.Load();
+                    if (source.IsPrivate)
+                    {
+                        if (string.IsNullOrEmpty(password))
+                        {
+                            throw new UnauthorizedAccessException("来源私密文件夹需要密码。");
+                        }
+                        source.Unlock(password);
+                    }
+
+                    var targetNotes = _store.Notes.ToList();
+                    var added = 0;
+                    foreach (var note in source.Notes.Where(note => !note.Deleted && selected.Contains(note.Id)))
+                    {
+                        var clone = JsonSerializer.Deserialize<Note>(
+                            JsonSerializer.Serialize(note, JsonDefaults.Options),
+                            JsonDefaults.Options);
+                        if (clone is null)
+                        {
+                            continue;
+                        }
+
+                        if (targetNotes.Any(item => item.Id == clone.Id))
+                        {
+                            clone.Id = "n_" + Guid.NewGuid().ToString("N")[..10];
+                        }
+                        CopyNoteMedia(source, clone);
+                        targetNotes.Add(clone);
+                        added++;
+                    }
+
+                    source.Lock();
+                    if (added > 0)
+                    {
+                        _store.SaveAll(targetNotes);
+                    }
+                    Reply(message, new
+                    {
+                        added,
+                        data = BuildDataPayload(),
+                    });
                     break;
                 }
 
@@ -1175,6 +1268,58 @@ public partial class MainWindow : Window
             return parsed;
         }
         return fallback;
+    }
+
+    private static readonly Regex NoteMediaRegex = new(
+        @"https://(media|files)\.local/([^""'\s<>]+)",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private void CopyNoteMedia(NoteStore source, Note note)
+    {
+        if (string.IsNullOrEmpty(note.Html))
+        {
+            return;
+        }
+
+        note.Html = NoteMediaRegex.Replace(note.Html, match =>
+        {
+            var kind = match.Groups[1].Value.ToLowerInvariant();
+            var encodedName = match.Groups[2].Value;
+            string name;
+            try
+            {
+                name = Uri.UnescapeDataString(encodedName);
+            }
+            catch
+            {
+                return match.Value;
+            }
+
+            name = Path.GetFileName(name);
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return match.Value;
+            }
+
+            var sourceDir = kind == "media" ? source.ImagesDir : source.FilesDir;
+            var targetDir = kind == "media" ? _store.ImagesDir : _store.FilesDir;
+            var sourcePath = Path.Combine(sourceDir, name);
+            if (!File.Exists(sourcePath))
+            {
+                return match.Value;
+            }
+
+            var targetName = name;
+            var targetPath = Path.Combine(targetDir, targetName);
+            if (File.Exists(targetPath))
+            {
+                targetName = $"transfer_{Guid.NewGuid():N}_{name}";
+                targetPath = Path.Combine(targetDir, targetName);
+            }
+            Directory.CreateDirectory(targetDir);
+            File.Copy(sourcePath, targetPath, false);
+            return $"https://{kind}.local/{Uri.EscapeDataString(targetName)}";
+        });
     }
 
     private object BuildDataPayload()

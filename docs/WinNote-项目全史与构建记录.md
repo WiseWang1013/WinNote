@@ -1,8 +1,8 @@
 # WinNote 项目全史、架构与构建记录
 
-> 文档版本：1.0  
-> 整理日期：2026-11-28  
-> 覆盖范围：Windows 1.0.0 → 3.0.1，Linux 3.0.0 → 3.3.0  
+> 文档版本：1.1  
+> 整理日期：2026-11-29  
+> 覆盖范围：Windows 1.0.0 → 3.2.0（测试），Linux 3.0.0 → 3.3.0  
 > 主要依据：  
 > - Windows 仓库：`D:\app\WinNote`（`README.md`、`ARCHITECTURE.md`、Git 历史、Release）
 > - Linux 交接与构建手册：`WinNote-Linux-Complete-Guide.md`
@@ -41,7 +41,8 @@
 - Windows 版：**C# / .NET 10 / WPF + WebView2**
 - Linux 版：**Electron 45 + Node.js**，复用同一套 HTML/CSS/JS 前端
 - 数据全部保存在本机，不依赖账号、云同步或云端大模型
-- 当前 Windows 版本：**3.0.1**
+- 当前 Windows 稳定版：**3.1.1**
+- 当前 Windows 测试版：**3.2.0（测试分支）**
 - 当前 Linux 版本：**3.3.0**
 - 自定义主题：4 套内置 + 31 套 `appearance/*.js`
 
@@ -1745,6 +1746,82 @@ bash scripts/make-portable.sh build/out/linux-unpacked 3.3.0 ~/out WinNote-Linux
 - 主题包：`WinNote-appearance.zip`
 - Release：
   - <https://github.com/WiseWang1013/WinNote/releases/download/v3.0.1/WinNote-appearance.zip>
+
+---
+
+## 15. 2026-11-29：3.1、3.1.1 与 3.2.0 测试
+
+### 15.1 Windows 3.1.0
+
+- 提交：`3b7b2b5`
+- tag：`v3.1.0`
+- 内容：
+  - 液态玻璃重做：侧栏、列表、编辑区、工具栏、卡片、菜单、弹窗统一使用主题表面
+  - 三栏宽度可拖动，宽度写入 `localStorage`
+  - 编辑区顶部操作栏随滚动逐渐模糊、上移、淡出
+  - 窗口最小宽度降到 680，分屏自动收缩
+  - Web 资源按内容指纹缓存到 `data/web`
+  - 4 套内置 + 31 套 `.js` 自定义主题
+- 发布：
+  - GitHub Actions `build-and-release` 成功（run `46243427515`）
+  - GitHub / Gitee Release：`v3.1.0`
+  - 主题包 32 个条目，其中 31 个 `.js`
+
+### 15.2 Windows 3.1.1：圆角修复
+
+- 提交：`9c47a25`
+- tag：`v3.1.1`
+- 问题：
+  - 设置 → 外观 → 圆角里，“苹果连续圆角”和所有预览显示成矩形
+  - 选中它后，整页圆角都变成直角
+- 原因：
+  - 前端对大量元素和 `body[data-radius] *` 使用了 `corner-shape: superellipse(4)`
+  - 当前 WebView2 / Chromium 下这个写法把圆角渲染成了直角，`border-radius` 计算值正常但视觉错误
+- 修复：
+  - 删除所有 `corner-shape` 声明
+  - 圆角只使用稳定的 `border-radius`
+  - 苹果连续圆角预览改为 15px 圆角
+- 验证：
+  - 设置 → 圆角：6 个预览全部圆角
+  - 31 套主题仍然存在
+  - 本地 exe 68,881,839 B，SHA-256 `D923B03C...23C0D1D`
+- 发布：
+  - GitHub / Gitee Release：`v3.1.1`
+  - GitHub Actions 重新构建成功
+  - Gitee 因附件配额删除了旧 3.1.0 的 exe，3.1.1 的 exe / 主题包完整
+
+### 15.3 Windows 3.2.0 测试
+
+- 分支：`测试`（本地，测试通过后再推送）
+- 测试目录：`D:\app\WinNote\3.2-test`
+- 版本：`3.2.0`
+- 已实现：
+  - 私密数据文件夹：新建、锁定、解锁 UI
+  - `notes.json` 使用 `winnote-vault` 信封整包加密
+  - PBKDF2-HMAC-SHA256 600,000 次 + AES-256-GCM
+  - 图片 / 附件：按文件 AES-GCM 加密到 `vault-media`；解锁时临时解密到 `.session`，锁定 / 退出时清除
+  - 跨数据文件夹传输：来源选择、读取笔记、勾选、导入当前文件夹；来源私密时要求密码；目标私密时自动重新加密
+  - 31 套主题已复制到测试数据
+  - 圆角修复同步到 3.2
+- 已验证：
+  - 私密档案可以解锁、读取、锁定
+  - 私密笔记和附件在磁盘上只有 `.vault` / 密文
+  - 附件锁定后 `.session` 被删除，解锁后恢复
+  - 跨档案导入成功，笔记数量增加
+  - 启动时私密档案会自动弹解锁框
+- 已知限制：
+  - 跨档案传输目前以“其他档案 → 当前档案”为主；反向操作通过切换当前档案实现
+  - 私密档案最小化 / 空闲后还没有自动锁定计时器，退出和手动锁定会清密钥
+  - 私密档案的 `settings.json`、`appearance/` 仍是明文；加密范围是笔记和附件
+  - WebView2 运行期间的 `.session` 是临时明文目录，退出/锁定后删除
+- 尚未发布：等测试通过后再推送 `测试` 分支，再决定 Release。
+
+### 15.4 主题与数据保护
+
+- 主项目数据：`D:\app\WinNote\data\appearance`，31 套主题保持不动
+- 3.2 测试数据：`D:\app\WinNote\3.2-test\data*\appearance`，各 31 套
+- 3.2 测试私密档案密码：`TestPass123!`（只用于测试数据）
+- 3.2 测试目录有单独的 `测试说明.txt`
 
 ---
 
