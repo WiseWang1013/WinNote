@@ -64,8 +64,29 @@ const state = {
   recordTimer: null,
   recordStartedAt: 0,
   modalResolve: null,
+  recordingShortcut: null,
   draw: { color: '#1A1A1C', width: 3, tool: 'pen', drawing: false, last: null, dpr: 1 },
 };
+
+const DEFAULT_SHORTCUTS = {
+  newNote: 'Ctrl+N',
+  importFile: 'Ctrl+O',
+  search: 'Ctrl+F',
+  save: 'Ctrl+S',
+  openSettings: 'Ctrl+,',
+  globalQuickNote: 'Ctrl+Alt+N',
+  moveWindow: 'Ctrl+Alt+M',
+};
+
+const SHORTCUT_ACTIONS = [
+  { id: 'newNote', label: '新建备忘录', scope: '应用内' },
+  { id: 'importFile', label: '导入文件', scope: '应用内' },
+  { id: 'search', label: '搜索', scope: '应用内' },
+  { id: 'save', label: '立即保存', scope: '应用内' },
+  { id: 'openSettings', label: '打开设置', scope: '应用内' },
+  { id: 'globalQuickNote', label: '全局快速新建', scope: '系统全局' },
+  { id: 'moveWindow', label: '移动窗口', scope: '系统全局' },
+];
 
 const dom = {};
 const pendingCalls = new Map();
@@ -128,7 +149,7 @@ async function init() {
     state.settings = Object.assign(
       {
         theme: 'light', hasPasscode: false, folders: [], ocrLanguage: 'zh-Hans', ocrLanguages: [],
-        appearance: {}, appearanceDir: '', customThemes: [],
+        appearance: {}, appearanceDir: '', customThemes: [], shortcuts: {},
       },
       data.settings || {}
     );
@@ -184,6 +205,7 @@ function cacheDom() {
     'customThemeList', 'btnImportTheme', 'btnImportThemeLibrary', 'btnOpenAppearance', 'appearancePath',
     'settingsProfileList', 'settingsDataPath', 'btnNewProfile', 'btnChooseProfile', 'btnRenameProfile',
     'btnOpenData', 'privacyPasscodeText', 'btnPrivacyPasscode', 'topInset', 'insetValue', 'btnMoveWindow',
+    'shortcutSettingsList', 'btnResetShortcuts',
     'btnEmptyTrash', 'btnSort', 'searchInput', 'btnClearSearch', 'noteList', 'listEmpty',
     'listEmptyText', 'btnNew2', 'editorPane', 'editorEmpty', 'btnNew3', 'editor',
     'noteTime', 'noteWords', 'saveState', 'btnCategoryChip', 'catChipDot',
@@ -352,6 +374,11 @@ function bindEvents() {
     await changePasscodeFlow();
     renderSettingsPage();
   });
+  dom.btnResetShortcuts.addEventListener('click', resetShortcuts);
+  dom.shortcutSettingsList.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-shortcut-action]');
+    if (button) beginShortcutCapture(button.dataset.shortcutAction);
+  });
   dom.btnMoveWindow.addEventListener('click', () => {
     call('moveWindow').catch((error) => toast(error.message, 'error'));
   });
@@ -495,41 +522,15 @@ function bindEvents() {
 }
 
 function onGlobalKeyDown(event) {
-  if (event.isComposing) return;
-  const ctrl = event.ctrlKey || event.metaKey;
+  if (event.isComposing || state.recordingShortcut) return;
 
-  if (ctrl && event.key.toLowerCase() === 'n') {
+  const shortcutAction = findShortcutAction(event);
+  if (shortcutAction) {
     event.preventDefault();
-    newNote();
+    runShortcutAction(shortcutAction);
     return;
   }
-  if (ctrl && event.key.toLowerCase() === 'o') {
-    event.preventDefault();
-    importFromDialog();
-    return;
-  }
-  if (ctrl && event.key.toLowerCase() === 'f') {
-    event.preventDefault();
-    if (state.settingsOpen) {
-      dom.settingsSearch.focus();
-      dom.settingsSearch.select();
-    } else {
-      dom.searchInput.focus();
-      dom.searchInput.select();
-    }
-    return;
-  }
-  if (ctrl && event.key === ',') {
-    event.preventDefault();
-    if (state.settingsOpen) closeSettingsPage();
-    else openSettingsPage();
-    return;
-  }
-  if (ctrl && event.key.toLowerCase() === 's') {
-    event.preventDefault();
-    flushSave().then((ok) => ok && toast('已保存'));
-    return;
-  }
+
   if (event.key === 'Escape') {
     if (!dom.drawLayer.classList.contains('hidden')) {
       closeDraw();
@@ -548,6 +549,195 @@ function onGlobalKeyDown(event) {
 }
 
 /* ================= 数据工具 ================= */
+
+function shortcutMap() {
+  return Object.assign({}, DEFAULT_SHORTCUTS, state.settings?.shortcuts || {});
+}
+
+function normalizeShortcut(shortcut) {
+  if (!shortcut) return '';
+  const parts = String(shortcut).split('+').map((part) => part.trim()).filter(Boolean);
+  if (!parts.length) return '';
+  const modifiers = [];
+  let key = '';
+  for (const part of parts) {
+    const lower = part.toLowerCase();
+    if (lower === 'ctrl' || lower === 'control') modifiers.push('Ctrl');
+    else if (lower === 'alt') modifiers.push('Alt');
+    else if (lower === 'shift') modifiers.push('Shift');
+    else if (lower === 'win' || lower === 'meta') modifiers.push('Win');
+    else key = part;
+  }
+  if (!key) return '';
+  const order = ['Ctrl', 'Alt', 'Shift', 'Win'];
+  const unique = [...new Set(modifiers)].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  let normalizedKey = key;
+  if (key.length === 1) normalizedKey = key.toUpperCase();
+  else if (/^f\d{1,2}$/i.test(key)) normalizedKey = key.toUpperCase();
+  else normalizedKey = key.charAt(0).toUpperCase() + key.slice(1).toLowerCase();
+  return [...unique, normalizedKey].join('+');
+}
+
+function eventKeyName(event) {
+  if (event.key === ',') return ',';
+  if (event.key === '.') return '.';
+  if (event.key.length === 1) return event.key.toUpperCase();
+  if (/^F\d{1,2}$/i.test(event.key)) return event.key.toUpperCase();
+  const names = {
+    ' ': 'Space', Space: 'Space', Enter: 'Enter', Tab: 'Tab', Backspace: 'Backspace',
+    Delete: 'Delete', Insert: 'Insert', Home: 'Home', End: 'End', PageUp: 'PageUp',
+    PageDown: 'PageDown', ArrowLeft: 'Left', ArrowUp: 'Up', ArrowRight: 'Right', ArrowDown: 'Down',
+  };
+  return names[event.key] || '';
+}
+
+function formatShortcut(event) {
+  if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return '';
+  if (event.key === 'Escape') return '';
+  const key = eventKeyName(event);
+  if (!key) return '';
+  const modifiers = [];
+  if (event.ctrlKey) modifiers.push('Ctrl');
+  if (event.altKey) modifiers.push('Alt');
+  if (event.shiftKey) modifiers.push('Shift');
+  if (event.metaKey) modifiers.push('Win');
+  if (!modifiers.length) return '';
+  return normalizeShortcut([...modifiers, key].join('+'));
+}
+
+function shortcutMatches(event, shortcut) {
+  const normalized = normalizeShortcut(shortcut);
+  if (!normalized) return false;
+  const parts = normalized.split('+');
+  const key = parts.pop();
+  const required = new Set(parts);
+  if (event.ctrlKey !== required.has('Ctrl')) return false;
+  if (event.altKey !== required.has('Alt')) return false;
+  if (event.shiftKey !== required.has('Shift')) return false;
+  if (event.metaKey !== required.has('Win')) return false;
+  return eventKeyName(event) === key;
+}
+
+function findShortcutAction(event) {
+  const map = shortcutMap();
+  for (const action of ['newNote', 'importFile', 'search', 'save', 'openSettings']) {
+    if (shortcutMatches(event, map[action])) return action;
+  }
+  return null;
+}
+
+function runShortcutAction(action) {
+  switch (action) {
+    case 'newNote':
+      newNote();
+      break;
+    case 'importFile':
+      importFromDialog();
+      break;
+    case 'search':
+      if (state.settingsOpen) {
+        dom.settingsSearch.focus();
+        dom.settingsSearch.select();
+      } else {
+        dom.searchInput.focus();
+        dom.searchInput.select();
+      }
+      break;
+    case 'openSettings':
+      if (state.settingsOpen) closeSettingsPage();
+      else openSettingsPage();
+      break;
+    case 'save':
+      flushSave()
+        .then((ok) => {
+          if (!ok) {
+            toast('保存失败，请重试', 'error');
+            return;
+          }
+          dom.saveState.textContent = '已保存';
+          toast('已保存');
+        })
+        .catch((error) => toast('保存失败：' + (error?.message || '未知错误'), 'error'));
+      break;
+    default:
+      break;
+  }
+}
+
+function renderShortcutSettings() {
+  if (!dom.shortcutSettingsList) return;
+  const map = shortcutMap();
+  dom.shortcutSettingsList.innerHTML = SHORTCUT_ACTIONS.map((action) => `
+    <div class="shortcut-setting-row">
+      <div><strong>${escapeHtml(action.label)}</strong><small>${escapeHtml(action.scope)}</small></div>
+      <button class="shortcut-key-btn" type="button" data-shortcut-action="${escapeHtml(action.id)}">${escapeHtml(normalizeShortcut(map[action.id]) || '未设置')}</button>
+    </div>`).join('');
+}
+
+function beginShortcutCapture(action) {
+  if (state.recordingShortcut) return;
+  state.recordingShortcut = action;
+  renderShortcutSettings();
+  const button = dom.shortcutSettingsList.querySelector(`[data-shortcut-action="${CSS.escape(action)}"]`);
+  if (button) {
+    button.classList.add('recording');
+    button.textContent = '按下组合键…';
+  }
+
+  const finish = () => {
+    document.removeEventListener('keydown', onKey, true);
+    state.recordingShortcut = null;
+    renderShortcutSettings();
+  };
+
+  const onKey = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.key === 'Escape') {
+      finish();
+      return;
+    }
+    const shortcut = formatShortcut(event);
+    if (!shortcut) return;
+    finish();
+    applyShortcut(action, shortcut);
+  };
+
+  document.addEventListener('keydown', onKey, true);
+}
+
+async function applyShortcut(action, shortcut) {
+  const next = Object.assign({}, shortcutMap(), { [action]: shortcut });
+  const duplicate = Object.entries(next).find(([id, value]) => id !== action && normalizeShortcut(value) === shortcut);
+  if (duplicate) {
+    toast('快捷键冲突：已经分配给「' + (SHORTCUT_ACTIONS.find((item) => item.id === duplicate[0])?.label || duplicate[0]) + '」', 'error');
+    renderShortcutSettings();
+    return;
+  }
+
+  const old = shortcutMap();
+  try {
+    const result = await call('saveShortcuts', next);
+    state.settings.shortcuts = result?.shortcuts || next;
+    renderShortcutSettings();
+    toast('快捷键已更新');
+  } catch (error) {
+    state.settings.shortcuts = old;
+    renderShortcutSettings();
+    toast('保存快捷键失败：' + error.message, 'error');
+  }
+}
+
+async function resetShortcuts() {
+  try {
+    const result = await call('saveShortcuts', DEFAULT_SHORTCUTS);
+    state.settings.shortcuts = result?.shortcuts || { ...DEFAULT_SHORTCUTS };
+    renderShortcutSettings();
+    toast('快捷键已恢复默认');
+  } catch (error) {
+    toast('恢复失败：' + error.message, 'error');
+  }
+}
 
 function normalizeNote(raw) {
   return {
@@ -2275,7 +2465,7 @@ async function applyProfileData(data) {
   state.settings = Object.assign(
     {
       theme: 'light', hasPasscode: false, folders: [], ocrLanguage: 'zh-Hans', ocrLanguages: [],
-      appearance: {}, appearanceDir: '', customThemes: [],
+      appearance: {}, appearanceDir: '', customThemes: [], shortcuts: {},
     },
     data.settings || {}
   );
@@ -3926,6 +4116,7 @@ function renderSettingsPage() {
   renderAppearanceControls();
   renderCustomThemes();
   renderSettingsProfiles();
+  renderShortcutSettings();
   dom.appearancePath.textContent = state.settings.appearanceDir ? '当前目录：' + state.settings.appearanceDir : '';
   dom.settingsDataPath.textContent = state.profile.path ? '当前路径：' + state.profile.path : '';
   dom.privacyPasscodeText.textContent = state.settings.hasPasscode

@@ -107,7 +107,7 @@
                                VerticalAlignment="Center"
                                Foreground="{DynamicResource ChromeFg}" />
                     <TextBlock x:Name="AppSub"
-                               Text="WinNote 3.1.1"
+                               Text="WinNote 3.1.2"
                                FontSize="11"
                                Margin="9,1,0,0"
                                VerticalAlignment="Center"

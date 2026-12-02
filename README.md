@@ -1,10 +1,10 @@
-# WinNote 备忘录 3.1
+# WinNote 备忘录 3.1.2
 
 仿华为 / 苹果 / 小米备忘录的 Windows 桌面备忘录，WPF + WebView2 界面，数据全部保存在本机。
 
 ![WinNote 界面](docs/preview.png)
 
-当前版本：**3.1.1**（WinNote 3.1 圆角修复）
+当前版本：**3.1.2**（可自定义快捷键 + Ctrl+S 修复）
 
 ## 这个仓库
 
@@ -15,17 +15,27 @@
 
 ## 下载
 
-- GitHub 发布页：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.1.1>
-- GitHub 直接下载：<https://github.com/WiseWang1013/WinNote/releases/download/v3.1.1/WinNote.exe>
-- GitHub 主题包：<https://github.com/WiseWang1013/WinNote/releases/download/v3.1.1/WinNote-appearance.zip>
-- Gitee 发布页：<https://gitee.com/WiseWang1013/WinNote/releases/tag/v3.1.1>
-- Gitee 直接下载：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.1.1/WinNote.exe>
-- Gitee 主题包：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.1.1/WinNote-appearance.zip>
+- GitHub 发布页：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.1.2>
+- GitHub 直接下载：<https://github.com/WiseWang1013/WinNote/releases/download/v3.1.2/WinNote.exe>
+- GitHub 主题包：<https://github.com/WiseWang1013/WinNote/releases/download/v3.1.2/WinNote-appearance.zip>
+- Gitee 发布页：<https://gitee.com/WiseWang1013/WinNote/releases/tag/v3.1.2>
+- Gitee 直接下载：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.1.2/WinNote.exe>
+- Gitee 主题包：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.1.2/WinNote-appearance.zip>
+- 旧版 3.1.1：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.1.1>
 - 旧版 3.1.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.1.0>
 - 旧版 3.0.1：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.0.1>
 - 旧版 3.0.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.0.0>
 - 旧版 2.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v2.0.0>
 - 旧版 1.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v1.0.0>
+
+## 3.1.2 新增
+
+- **快捷键可以自己设置**：设置 → 快捷键，点右侧按键后直接按新的组合键；Esc 取消录入。
+- 支持修改新建、导入、搜索、保存、打开设置，以及两个系统全局快捷键：全局快速新建、移动窗口。
+- **冲突检测**：应用内快捷键重复会直接提示；系统全局快捷键会通过 Windows `RegisterHotKey` 检查是否已被其他程序占用，失败时保留原设置。
+- **恢复默认**：快捷键页面有一键恢复默认。
+- **Ctrl+S 保存提示修复**：立即保存会明确显示“已保存”，失败时显示错误，不再出现空白弹窗。
+- 快捷键保存到当前数据文件夹的 `settings.json`，切换数据文件夹后各自独立。
 
 ## 3.1.1 修复
 

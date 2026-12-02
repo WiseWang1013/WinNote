@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self' https://appearance.local; style-src 'self' 'unsafe-inline'; img-src 'self' https://media.local https://files.local data: blob: https:; media-src 'self' https://media.local https://files.local blob:; font-src 'self';">
 <title>备忘录</title>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=3.1.2">
 </head>
 <body data-theme="light">
 
@@ -125,7 +125,7 @@
       <button class="foot-btn" id="btnData" type="button">
         <svg class="icon"><use href="#i-folder-open"/></svg><span>数据文件夹</span>
       </button>
-      <div class="ver">WinNote 3.1.1 · <span id="profileLabel">本机</span></div>
+      <div class="ver">WinNote 3.1.2 · <span id="profileLabel">本机</span></div>
     </div>
   </aside>
 
@@ -273,7 +273,7 @@
   <aside class="settings-sidebar">
     <div class="settings-brand">
       <img src="icon.png" alt="">
-      <div><strong>设置</strong><span>WinNote 3.1.1</span></div>
+      <div><strong>设置</strong><span>WinNote 3.1.2</span></div>
     </div>
     <button class="settings-back" id="settingsBack" type="button">
       <svg class="icon"><use href="#i-arrow-left"/></svg><span>返回备忘录</span>
@@ -416,15 +416,14 @@
       </section>
 
       <section class="settings-section" data-settings-section="shortcuts" id="secShortcuts">
-        <div class="settings-section-title"><h2>快捷键</h2><p>常用操作</p></div>
-        <div class="setting-card shortcut-list">
-          <div><span>新建备忘录</span><kbd>Ctrl N</kbd></div>
-          <div><span>全局快速新建</span><kbd>Ctrl Alt N</kbd></div>
-          <div><span>移动窗口</span><kbd>Ctrl Alt M</kbd></div>
-          <div><span>导入文件</span><kbd>Ctrl O</kbd></div>
-          <div><span>搜索</span><kbd>Ctrl F</kbd></div>
-          <div><span>立即保存</span><kbd>Ctrl S</kbd></div>
-          <div><span>关闭弹层 / 设置</span><kbd>Esc</kbd></div>
+        <div class="settings-section-title"><h2>快捷键</h2><p>点击按键后直接按新的组合键；系统级快捷键会检测占用</p></div>
+        <div class="setting-card">
+          <div class="setting-card-head">
+            <div><h3>自定义快捷键</h3><p>应用内快捷键和两个系统全局快捷键都可以改。</p></div>
+            <button class="btn ghost" id="btnResetShortcuts" type="button">恢复默认</button>
+          </div>
+          <div class="shortcut-settings-list" id="shortcutSettingsList"></div>
+          <p class="setting-note">点击右侧按键，然后按下 Ctrl / Alt / Shift 加一个键；Esc 取消录入。全局快捷键如果被其他程序占用，会直接提示并保留原设置。</p>
         </div>
       </section>
 
@@ -435,7 +434,7 @@
           <div>
             <h3>WinNote 备忘录</h3>
             <p>本地优先的 Windows 桌面备忘录。WPF + WebView2，数据只保存在本机。</p>
-            <div class="about-meta"><span>版本 3.1.1</span><span>Windows 10 / 11</span><span>离线</span></div>
+            <div class="about-meta"><span>版本 3.1.2</span><span>Windows 10 / 11</span><span>离线</span></div>
           </div>
         </div>
         <div class="setting-card">
@@ -492,7 +491,7 @@
   </div>
 </div>
 
-<script src="themes.js"></script>
-<script src="app.js"></script>
+<script src="themes.js?v=3.1.2"></script>
+<script src="app.js?v=3.1.2"></script>
 </body>
 </html>

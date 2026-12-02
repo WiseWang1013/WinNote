@@ -23,6 +23,8 @@ public partial class MainWindow : Window
     private ImportService _importer;
     private HwndSource? _hwndSource;
     private IntPtr _hotKeyHandle;
+    private bool _quickHotKeyRegistered;
+    private bool _moveHotKeyRegistered;
     private const int QuickNoteHotKeyId = 0x574E;
     private const int MoveWindowHotKeyId = 0x574F;
     private bool _allowClose;
@@ -187,28 +189,7 @@ public partial class MainWindow : Window
             switch (message.Cmd)
             {
                 case "load":
-                    Reply(message, new
-                    {
-                        notes = _store.Notes,
-                        settings = new
-                        {
-                            theme = _theme,
-                            folders = _store.Settings.Folders,
-                            hasPasscode = _store.HasPasscode,
-                            ocrLanguage = EnsureOcrLanguage(),
-                            ocrLanguages = OcrService.AvailableLanguages(),
-                            appearance = BuildAppearancePayload(),
-                            customThemes = ListCustomThemes(),
-                            appearanceDir = _store.AppearanceDir,
-                        },
-                        profile = new
-                        {
-                            id = _profiles.ActiveId,
-                            name = _profiles.Active.Name,
-                            path = _profiles.Active.Path,
-                            profiles = _profiles.Profiles,
-                        },
-                    });
+                    Reply(message, BuildDataPayload());
                     break;
 
                 case "saveNotes":
@@ -251,6 +232,22 @@ public partial class MainWindow : Window
                         WindowState = WindowState.Maximized;
                     }
                     Reply(message, BuildAppearancePayload());
+                    break;
+                }
+
+                case "saveShortcuts":
+                {
+                    var shortcuts = payload.Deserialize<Dictionary<string, string>>(JsonDefaults.Options)
+                                    ?? new Dictionary<string, string>();
+                    var oldShortcuts = new Dictionary<string, string>(_store.Settings.Shortcuts);
+                    if (!TryRegisterHotKeys(shortcuts, out var error))
+                    {
+                        TryRegisterHotKeys(oldShortcuts, out _);
+                        throw new InvalidOperationException(error);
+                    }
+
+                    _store.SaveShortcuts(shortcuts);
+                    Reply(message, new { shortcuts = _store.Settings.Shortcuts });
                     break;
                 }
 
@@ -1168,6 +1165,7 @@ public partial class MainWindow : Window
                 appearance = BuildAppearancePayload(),
                 customThemes = ListCustomThemes(),
                 appearanceDir = _store.AppearanceDir,
+                shortcuts = _store.Settings.Shortcuts,
             },
             profile = new
             {
@@ -1305,8 +1303,7 @@ public partial class MainWindow : Window
 
             var preference = 2; // DWMWCP_ROUND
             DwmSetWindowAttribute(_hotKeyHandle, 33, ref preference, sizeof(int));
-            RegisterHotKey(_hotKeyHandle, QuickNoteHotKeyId, 0x0001 | 0x0002, 0x4E); // Ctrl+Alt+N
-            RegisterHotKey(_hotKeyHandle, MoveWindowHotKeyId, 0x0001 | 0x0002, 0x4D); // Ctrl+Alt+M
+            TryRegisterHotKeys(_store.Settings.Shortcuts, out _);
         }
         catch
         {
@@ -1318,12 +1315,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            if (_hotKeyHandle != IntPtr.Zero)
-            {
-                UnregisterHotKey(_hotKeyHandle, QuickNoteHotKeyId);
-                UnregisterHotKey(_hotKeyHandle, MoveWindowHotKeyId);
-            }
-
+            UnregisterHotKeysOnly();
             _hwndSource?.RemoveHook(WndProc);
             _hwndSource = null;
         }
@@ -1331,6 +1323,149 @@ public partial class MainWindow : Window
         {
             // ignored
         }
+    }
+
+    private void UnregisterHotKeysOnly()
+    {
+        if (_hotKeyHandle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        if (_quickHotKeyRegistered)
+        {
+            UnregisterHotKey(_hotKeyHandle, QuickNoteHotKeyId);
+            _quickHotKeyRegistered = false;
+        }
+        if (_moveHotKeyRegistered)
+        {
+            UnregisterHotKey(_hotKeyHandle, MoveWindowHotKeyId);
+            _moveHotKeyRegistered = false;
+        }
+    }
+
+    private bool TryRegisterHotKeys(Dictionary<string, string> shortcuts, out string error)
+    {
+        error = "";
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pair in shortcuts)
+        {
+            if (!string.IsNullOrWhiteSpace(pair.Value) && !seen.Add(pair.Value.Trim()))
+            {
+                error = $"快捷键 {pair.Value.Trim()} 重复了。";
+                return false;
+            }
+        }
+
+        if (!shortcuts.TryGetValue("globalQuickNote", out var quickText)
+            || !TryParseHotKey(quickText, out var quickMods, out var quickKey))
+        {
+            error = "全局快速新建的快捷键格式不正确。";
+            return false;
+        }
+        if (!shortcuts.TryGetValue("moveWindow", out var moveText)
+            || !TryParseHotKey(moveText, out var moveMods, out var moveKey))
+        {
+            error = "移动窗口的快捷键格式不正确。";
+            return false;
+        }
+
+        UnregisterHotKeysOnly();
+        if (_hotKeyHandle == IntPtr.Zero)
+        {
+            error = "窗口还没有准备好。";
+            return false;
+        }
+
+        if (!RegisterHotKey(_hotKeyHandle, QuickNoteHotKeyId, quickMods, quickKey))
+        {
+            error = $"全局快速新建 {quickText} 已被其他程序占用。";
+            return false;
+        }
+        _quickHotKeyRegistered = true;
+
+        if (!RegisterHotKey(_hotKeyHandle, MoveWindowHotKeyId, moveMods, moveKey))
+        {
+            UnregisterHotKey(_hotKeyHandle, QuickNoteHotKeyId);
+            _quickHotKeyRegistered = false;
+            error = $"移动窗口 {moveText} 已被其他程序占用。";
+            return false;
+        }
+        _moveHotKeyRegistered = true;
+        return true;
+    }
+
+    private static bool TryParseHotKey(string text, out uint modifiers, out uint virtualKey)
+    {
+        modifiers = 0;
+        virtualKey = 0;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        var parts = text.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length < 2)
+        {
+            return false;
+        }
+
+        foreach (var part in parts[..^1])
+        {
+            switch (part.ToLowerInvariant())
+            {
+                case "ctrl":
+                case "control":
+                    modifiers |= 0x0002;
+                    break;
+                case "alt":
+                    modifiers |= 0x0001;
+                    break;
+                case "shift":
+                    modifiers |= 0x0004;
+                    break;
+                case "win":
+                case "meta":
+                    modifiers |= 0x0008;
+                    break;
+                default:
+                    return false;
+            }
+        }
+
+        var key = parts[^1].ToUpperInvariant();
+        if (key.Length == 1 && key[0] is >= 'A' and <= 'Z' or >= '0' and <= '9')
+        {
+            virtualKey = key[0];
+            return true;
+        }
+        if (key.Length is 2 or 3 && key[0] == 'F' && int.TryParse(key[1..], out var f) && f is >= 1 and <= 24)
+        {
+            virtualKey = (uint)(0x70 + f - 1);
+            return true;
+        }
+
+        virtualKey = key switch
+        {
+            "," or "COMMA" => 0xBC,
+            "." or "PERIOD" => 0xBE,
+            "SPACE" => 0x20,
+            "ENTER" or "RETURN" => 0x0D,
+            "TAB" => 0x09,
+            "BACKSPACE" => 0x08,
+            "DELETE" => 0x2E,
+            "INSERT" => 0x2D,
+            "HOME" => 0x24,
+            "END" => 0x23,
+            "PAGEUP" => 0x21,
+            "PAGEDOWN" => 0x22,
+            "LEFT" => 0x25,
+            "UP" => 0x26,
+            "RIGHT" => 0x27,
+            "DOWN" => 0x28,
+            _ => 0,
+        };
+        return virtualKey != 0;
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
