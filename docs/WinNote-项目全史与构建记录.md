@@ -41,7 +41,7 @@
 - Windows 版：**C# / .NET 10 / WPF + WebView2**
 - Linux 版：**Electron 45 + Node.js**，复用同一套 HTML/CSS/JS 前端
 - 数据全部保存在本机，不依赖账号、云同步或云端大模型
-- 当前 Windows 稳定版：**3.1.1**
+- 当前 Windows 稳定版：**3.1.2**
 - 当前 Windows 测试版：**3.2.0（测试分支）**
 - 当前 Linux 版本：**3.3.0**
 - 自定义主题：4 套内置 + 31 套 `appearance/*.js`
@@ -1848,7 +1848,32 @@ bash scripts/make-portable.sh build/out/linux-unpacked 3.3.0 ~/out WinNote-Linux
 
 ---
 
-## 结语
+### 15.6 Windows 3.1.2：快捷键自定义与 Ctrl+S 修复
+
+- 提交：`fc0b491`
+- tag：`v3.1.2`
+- 修复：
+  - Ctrl+S 立即保存的空白提示改为明确的「已保存」；失败时显示错误，不再出现空 toast
+  - WebView2 资源版本参数更新到 `3.1.2`，避免旧 CSS / JS 缓存
+- 快捷键设置：
+  - 设置 → 快捷键改为可点击录入的快捷键行
+  - 支持新建、导入、搜索、保存、打开设置、全局快速新建、移动窗口
+  - 点击后按 Ctrl / Alt / Shift + 键录入，Esc 取消
+  - 应用内快捷键重复会提示；系统全局快捷键通过 `RegisterHotKey` 检测是否被其他程序占用
+  - 失败时恢复旧设置；支持一键恢复默认
+  - 快捷键按数据文件夹保存到 `settings.json`
+- 验证：
+  - Ctrl+S 显示「已保存」
+  - 保存快捷键从 Ctrl+S 改为 Ctrl+Shift+S 成功，重启后仍生效
+  - 重复快捷键会提示冲突
+  - 恢复默认可用
+- 发布：
+  - GitHub / Gitee `main` 已更新
+  - GitHub Actions 构建成功
+  - GitHub / Gitee Release：`v3.1.2`
+  - 本地 exe 68,885,712 B，SHA-256 `663EDE95...E62D`
+
+
 
 WinNote 从 1.0 的“能用”，到 2.0 的“知识库”，再到 3.0 的“有设计体系和 31 套主题”，接着是 3.0.1 的“修 bug + 归档”和 3.1 的“液态玻璃 + 可拖三栏”；3.1.1 修掉圆角渲染问题，3.2 测试分支继续做私密数据文件夹、附件加密、进度条和跨档案传输。Linux 侧则在同一天从零完成 Electron 迁移、数据层、打包、附件、导出、OCR 和密码锁定。
 
