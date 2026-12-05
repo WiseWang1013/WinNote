@@ -1,4 +1,4 @@
-bin/
+﻿bin/
 obj/
 dist/
 data/
@@ -12,3 +12,6 @@ _page.png
 *.tmp
 .linux-mail-state.txt
 3.2-test/
+
+3.5-test/
+linux-docs/

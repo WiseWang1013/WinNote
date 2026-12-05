@@ -1,19 +1,32 @@
-# WinNote 备忘录 3.2
+# WinNote 备忘录 3.5（测试）
 
 仿华为 / 苹果 / 小米备忘录的 Windows 桌面备忘录，WPF + WebView2 界面，数据全部保存在本机。
 
 ![WinNote 界面](docs/preview.png)
 
-当前版本：**3.2.0**  
-上一稳定版：**3.1.2**
+当前测试版本：**3.5.0**  
+当前稳定版：**3.2.0**
+
+> 3.5 目前在 `3.5-test` 分支，还没有发布 Release。
 
 ## 这个仓库
 
 - GitHub：<https://github.com/WiseWang1013/WinNote>
 - Gitee 镜像：<https://gitee.com/WiseWang1013/WinNote>
-- 3.2 测试分支：<https://github.com/WiseWang1013/WinNote/tree/%E6%B5%8B%E8%AF%95>
+- 3.5 测试分支：<https://github.com/WiseWang1013/WinNote/tree/3.5-test>
 - 仓库名 **WinNote**，与程序 `WinNote.exe` 同名；界面里的中文名是「备忘录」。
 - 详细架构、技术选型、导入导出流程、开发模型说明：[ARCHITECTURE.md](ARCHITECTURE.md)
+
+## 3.5 测试功能
+
+- **轻量独立便签**：编辑器按钮或拖拽笔记卡片，把一条笔记单独放进窗口；支持多个窗口、收回主窗口、自动保存
+- **翻译按钮**：编辑器右上角独立翻译入口，支持选中文字或整篇正文
+- **图片翻译**：本地智能工具 → 翻译图片文字，先 OCR 再翻译
+- **翻译结果**：可以插入当前笔记的注释，或新建一条翻译笔记
+- **翻译设置**：设置 → 翻译，可选 MyMemory（免费）/ DeepL / Microsoft / 离线模型
+- **模型目录**：`WinNote-Models` 放在 exe 同级，存放可选离线模型，不占主程序体积
+- **数据升级**：普通 3.0–3.2 data 文件夹可直接打开；首次打开写 `winnote-meta.json` 和 `notes.json.pre-3.5.bak`，不破坏旧结构
+- 3.2 私密文件夹继续支持；旧版不能读取私密文件夹
 
 ## 下载
 
