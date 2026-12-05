@@ -18,6 +18,11 @@ public sealed class AppSettings
     public string OcrLanguage { get; set; } = "zh-Hans";
     public List<FolderInfo> Folders { get; set; } = new();
     public Dictionary<string, string> Shortcuts { get; set; } = CreateDefaultShortcuts();
+    public string TranslationProvider { get; set; } = "mymemory";
+    public string TranslationSource { get; set; } = "auto";
+    public string TranslationTarget { get; set; } = "zh-CN";
+    public string? TranslationApiKey { get; set; }
+    public string? TranslationRegion { get; set; }
     public string? LockSalt { get; set; }
     public string? LockHash { get; set; }
 

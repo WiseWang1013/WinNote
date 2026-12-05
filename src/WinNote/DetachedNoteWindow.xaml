@@ -1,0 +1,13 @@
+<Window x:Class="WinNote.DetachedNoteWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Width="430" Height="520" MinWidth="300" MinHeight="240"
+        WindowStartupLocation="Manual"
+        ShowInTaskbar="True"
+        Title="WinNote"
+        Background="#F7F7F5">
+    <Grid>
+        <wv2:WebView2 x:Name="Web" />
+    </Grid>
+</Window>

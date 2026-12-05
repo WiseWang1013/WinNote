@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self' https://appearance.local; style-src 'self' 'unsafe-inline'; img-src 'self' https://media.local https://files.local data: blob: https:; media-src 'self' https://media.local https://files.local blob:; font-src 'self';">
 <title>备忘录</title>
-<link rel="stylesheet" href="styles.css?v=3.2.0-merge">
+<link rel="stylesheet" href="styles.css?v=3.5.0">
 </head>
 <body data-theme="light">
 
@@ -125,7 +125,7 @@
       <button class="foot-btn" id="btnData" type="button">
         <svg class="icon"><use href="#i-folder-open"/></svg><span>数据文件夹</span>
       </button>
-      <div class="ver">WinNote 3.2.0 · <span id="profileLabel">本机</span></div>
+      <div class="ver">WinNote 3.5.0 · <span id="profileLabel">本机</span></div>
     </div>
   </aside>
 
@@ -201,6 +201,12 @@
           <svg class="icon chev"><use href="#i-chevron"/></svg>
         </button>
         <div class="editor-actions">
+          <button class="icon-btn" id="btnDetach" type="button" title="在独立便签窗口打开">
+            <svg class="icon"><use href="#i-monitor"/></svg>
+          </button>
+          <button class="icon-btn" id="btnTranslate" type="button" title="翻译">
+            <svg class="icon"><use href="#i-sparkles"/></svg>
+          </button>
           <button class="icon-btn" id="btnPin" type="button" title="置顶">
             <svg class="icon"><use href="#i-pin"/></svg>
           </button>
@@ -273,7 +279,7 @@
   <aside class="settings-sidebar">
     <div class="settings-brand">
       <img src="icon.png" alt="">
-      <div><strong>设置</strong><span>WinNote 3.2.0</span></div>
+      <div><strong>设置</strong><span>WinNote 3.5.0</span></div>
     </div>
     <button class="settings-back" id="settingsBack" type="button">
       <svg class="icon"><use href="#i-arrow-left"/></svg><span>返回备忘录</span>
@@ -287,6 +293,7 @@
       <button data-settings-section="themes" type="button"><svg class="icon"><use href="#i-sparkles"/></svg><span>主题</span></button>
       <button data-settings-section="data" type="button"><svg class="icon"><use href="#i-database"/></svg><span>数据与备份</span></button>
       <button data-settings-section="privacy" type="button"><svg class="icon"><use href="#i-lock"/></svg><span>隐私与锁定</span></button>
+      <button data-settings-section="translation" type="button"><svg class="icon"><use href="#i-sparkles"/></svg><span>翻译</span></button>
       <button data-settings-section="window" type="button"><svg class="icon"><use href="#i-window"/></svg><span>窗口</span></button>
       <button data-settings-section="shortcuts" type="button"><svg class="icon"><use href="#i-settings"/></svg><span>快捷键</span></button>
       <button data-settings-section="about" type="button"><svg class="icon"><use href="#i-info"/></svg><span>关于</span></button>
@@ -408,6 +415,68 @@
         </div>
       </section>
 
+      <section class="settings-section" data-settings-section="translation" id="secTranslation">
+        <div class="settings-section-title">
+          <h2>翻译</h2>
+          <p>在线 API 与可选离线模型</p>
+        </div>
+        <div class="setting-card">
+          <h3>翻译服务</h3>
+          <div class="translation-settings-grid">
+            <label>服务
+              <select id="translationProvider">
+                <option value="mymemory">MyMemory（免费，无需 Key）</option>
+                <option value="deepl">DeepL（需要 API Key）</option>
+                <option value="microsoft">Microsoft Translator（需要 Key）</option>
+                <option value="offline">离线模型（WinNote-Models）</option>
+              </select>
+            </label>
+            <label>默认源语言
+              <select id="translationSource">
+                <option value="auto">自动 / 英文</option>
+                <option value="zh-CN">中文</option>
+                <option value="en">English</option>
+                <option value="ja">日本語</option>
+                <option value="ko">한국어</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="es">Español</option>
+                <option value="ru">Русский</option>
+              </select>
+            </label>
+            <label>默认目标语言
+              <select id="translationTarget">
+                <option value="zh-CN">中文</option>
+                <option value="en">English</option>
+                <option value="ja">日本語</option>
+                <option value="ko">한국어</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="es">Español</option>
+                <option value="ru">Русский</option>
+              </select>
+            </label>
+            <label>API Key（可留空）
+              <input id="translationApiKey" type="password" autocomplete="off" spellcheck="false" placeholder="留空表示不修改">
+            </label>
+            <label>Microsoft 区域（可留空）
+              <input id="translationRegion" type="text" autocomplete="off" spellcheck="false" placeholder="例如 eastasia">
+            </label>
+          </div>
+          <p class="setting-note">MyMemory 免费、无需 Key；DeepL / Microsoft 需要你自己申请。API Key 只保存在本机。</p>
+          <p class="setting-note">申请入口：<a href="https://mymemory.translated.net/" target="_blank" rel="noreferrer">MyMemory</a> · <a href="https://www.deepl.com/pro-api" target="_blank" rel="noreferrer">DeepL API</a> · <a href="https://azure.microsoft.com/products/ai-services/translator" target="_blank" rel="noreferrer">Microsoft Translator</a></p>
+          <div class="setting-actions">
+            <button class="btn primary" id="btnSaveTranslation" type="button">保存翻译设置</button>
+            <button class="btn ghost" id="btnOpenModels" type="button">打开模型目录</button>
+          </div>
+          <p class="setting-note" id="translationModelsPath"></p>
+        </div>
+        <div class="setting-card">
+          <h3>离线模型</h3>
+          <p class="setting-note">离线模型放在 <code>WinNote-Models</code> 目录，不占主程序体积。安装模型后把服务切换为「离线模型」即可。</p>
+        </div>
+      </section>
+
       <section class="settings-section" data-settings-section="window" id="secWindow">
         <div class="settings-section-title">
           <h2>窗口</h2>
@@ -437,13 +506,13 @@
       </section>
 
       <section class="settings-section" data-settings-section="about" id="secAbout">
-        <div class="settings-section-title"><h2>关于</h2><p>WinNote 3.0.0</p></div>
+        <div class="settings-section-title"><h2>关于</h2><p>WinNote 3.5.0</p></div>
         <div class="about-card">
           <img src="icon.png" alt="">
           <div>
             <h3>WinNote 备忘录</h3>
             <p>本地优先的 Windows 桌面备忘录。WPF + WebView2，数据只保存在本机。</p>
-            <div class="about-meta"><span>版本 3.2.0</span><span>Windows 10 / 11</span><span>离线</span></div>
+            <div class="about-meta"><span>版本 3.5.0</span><span>Windows 10 / 11</span><span>离线</span></div>
           </div>
         </div>
         <div class="setting-card">
@@ -509,7 +578,7 @@
   </div>
 </div>
 
-<script src="themes.js?v=3.2.0-merge"></script>
-<script src="app.js?v=3.2.0-merge"></script>
+<script src="themes.js?v=3.5.0"></script>
+<script src="app.js?v=3.5.0"></script>
 </body>
 </html>

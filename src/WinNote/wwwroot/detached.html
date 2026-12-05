@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WinNote 便签</title>
+<link rel="stylesheet" href="styles.css?v=3.5.0">
+<link rel="stylesheet" href="detached.css?v=3.5.0">
+</head>
+<body class="detached-page" data-theme="light" data-style="flat" data-radius="squircle">
+<div class="detached-shell">
+  <header class="detached-head">
+    <button class="detached-return" id="detachedReturn" type="button">← 收回主窗口</button>
+    <span class="detached-status" id="detachedStatus">已保存</span>
+    <button class="detached-close" id="detachedClose" type="button" title="关闭">×</button>
+  </header>
+  <main class="detached-main">
+    <input class="detached-title" id="detachedTitle" type="text" placeholder="标题" maxlength="120" spellcheck="false" autocomplete="off">
+    <div class="detached-body" id="detachedBody" contenteditable="true" spellcheck="false"></div>
+  </main>
+  <footer class="detached-tools">
+    <button type="button" data-command="bold" title="粗体"><b>B</b></button>
+    <button type="button" data-command="italic" title="斜体"><i>I</i></button>
+    <button type="button" data-command="underline" title="下划线"><u>U</u></button>
+    <button type="button" data-command="insertUnorderedList" title="列表">•</button>
+    <button type="button" data-command="formatBlock" data-value="blockquote" title="引用">“</button>
+    <span class="detached-hint">自动保存 · 独立便签</span>
+  </footer>
+</div>
+<script src="detached.js?v=3.5.0"></script>
+</body>
+</html>

@@ -66,6 +66,7 @@ const state = {
   recordStartedAt: 0,
   modalResolve: null,
   recordingShortcut: null,
+  detachedIds: new Set(),
   draw: { color: '#1A1A1C', width: 3, tool: 'pen', drawing: false, last: null, dpr: 1 },
 };
 
@@ -121,7 +122,7 @@ function onBridgeMessage(event) {
     return;
   }
 
-  if (message.event) handleNativeEvent(message.event, message.data);
+  if (message.event) handleNativeEvent(message.event, message.data ?? message);
 }
 
 /* ================= 初始化 ================= */
@@ -213,10 +214,13 @@ function cacheDom() {
     'settingsProfileList', 'settingsDataPath', 'btnNewProfile', 'btnNewPrivateProfile', 'btnChooseProfile', 'btnRenameProfile',
     'btnOpenData', 'btnLockProfile', 'vaultStatusText', 'btnTransferNotes', 'privacyPasscodeText', 'btnPrivacyPasscode', 'topInset', 'insetValue', 'btnMoveWindow',
     'shortcutSettingsList', 'btnResetShortcuts',
+    'translationProvider', 'translationSource', 'translationTarget', 'translationApiKey', 'translationRegion',
+    'btnSaveTranslation', 'btnOpenModels', 'translationModelsPath',
     'btnEmptyTrash', 'btnSort', 'searchInput', 'btnClearSearch', 'noteList', 'listEmpty',
     'listEmptyText', 'btnNew2', 'editorPane', 'editorEmpty', 'btnNew3', 'editor',
     'noteTime', 'noteWords', 'saveState', 'btnCategoryChip', 'catChipDot',
     'catChipText', 'btnPin', 'btnColor', 'btnAi', 'btnExport', 'btnMore', 'editorScroll',
+    'btnDetach', 'btnTranslate',
     'titleInput', 'tagRow', 'body', 'toolbar', 'btnVoice', 'btnInsert', 'voiceBar',
     'voiceTitle', 'voiceHypo', 'voiceStop', 'recordBar', 'recordTime', 'recordStop',
     'popoverLayer', 'toasts', 'modalLayer', 'modalCard', 'drawLayer',
@@ -386,6 +390,10 @@ function bindEvents() {
     renderSettingsPage();
   });
   dom.btnResetShortcuts.addEventListener('click', resetShortcuts);
+  dom.btnSaveTranslation.addEventListener('click', saveTranslationSettings);
+  dom.btnOpenModels.addEventListener('click', () => {
+    call('openModelsFolder').catch((error) => toast('打开模型目录失败：' + error.message, 'error'));
+  });
   dom.shortcutSettingsList.addEventListener('click', (event) => {
     const button = event.target.closest('[data-shortcut-action]');
     if (button) beginShortcutCapture(button.dataset.shortcutAction);
@@ -433,6 +441,18 @@ function bindEvents() {
 
   dom.btnEmptyTrash.addEventListener('click', emptyTrash);
   dom.noteList.addEventListener('click', onNoteListClick);
+  dom.btnDetach.addEventListener('click', detachCurrentNote);
+  dom.btnTranslate.addEventListener('click', openTranslateDialog);
+  dom.noteList.addEventListener('dragstart', (event) => {
+    const card = event.target.closest('.note-card');
+    if (!card) return;
+    event.dataTransfer.effectAllowed = 'copy';
+    event.dataTransfer.setData('text/x-winnote-note', card.dataset.id);
+  });
+  dom.noteList.addEventListener('dragend', (event) => {
+    const id = event.dataTransfer?.getData('text/x-winnote-note');
+    if (id) detachNoteById(id, event.screenX, event.screenY);
+  });
 
   dom.titleInput.addEventListener('input', () => {
     if (state.currentNote) {
@@ -672,6 +692,38 @@ function runShortcutAction(action) {
       break;
     default:
       break;
+  }
+}
+
+function renderTranslationSettings() {
+  if (!dom.translationProvider) return;
+  const translation = state.settings.translation || {};
+  dom.translationProvider.value = translation.provider || 'mymemory';
+  dom.translationSource.value = translation.source || 'auto';
+  dom.translationTarget.value = translation.target || 'zh-CN';
+  dom.translationRegion.value = translation.region || '';
+  dom.translationApiKey.value = '';
+  dom.translationApiKey.placeholder = translation.hasApiKey ? '已保存，留空不修改' : '填写 API Key（可留空）';
+  dom.translationModelsPath.textContent = state.settings.modelsDir
+    ? '模型目录：' + state.settings.modelsDir
+    : '';
+}
+
+async function saveTranslationSettings() {
+  try {
+    const result = await call('saveTranslationSettings', {
+      provider: dom.translationProvider.value,
+      source: dom.translationSource.value,
+      target: dom.translationTarget.value,
+      apiKey: dom.translationApiKey.value,
+      region: dom.translationRegion.value,
+    });
+    state.settings.translation = result;
+    state.settings.modelsDir = result.modelsDir || state.settings.modelsDir;
+    renderTranslationSettings();
+    toast('翻译设置已保存');
+  } catch (error) {
+    toast('保存翻译设置失败：' + error.message, 'error');
   }
 }
 
@@ -1061,6 +1113,7 @@ function cardHtml(note, trash) {
        <span class="card-icons">${archived}${lock}${pin}${image}${files}${todo}</span>`;
 
   return `<article class="note-card ${trash ? 'trash' : ''} ${locked ? 'locked-card' : ''} ${note.id === state.currentId ? 'active' : ''}"
+      draggable="true"
       data-id="${escapeHtml(note.id)}"
       style="--note-bg:${colors.bg};--note-fg:${colors.fg}">
     <div class="card-title">${title}</div>
@@ -1138,6 +1191,7 @@ async function openNote(id) {
   updateEditorMeta();
 
   dom.editorScroll.scrollTop = 0;
+  applyDetachedEditorState();
   dom.noteList.querySelectorAll('.note-card').forEach((card) => {
     card.classList.toggle('active', card.dataset.id === id);
   });
@@ -1156,6 +1210,41 @@ function showEditorEmpty() {
   dom.editorEmpty.classList.remove('hidden');
   dom.editorPane.style.background = '';
   dom.tagRow.innerHTML = '';
+}
+
+function applyDetachedEditorState() {
+  const detached = !!state.currentId && state.detachedIds.has(state.currentId);
+  if (dom.titleInput) dom.titleInput.readOnly = detached;
+  if (dom.body) dom.body.contentEditable = detached ? 'false' : 'true';
+  dom.editor?.classList.toggle('detached-readonly', detached);
+}
+
+async function detachNoteById(id, screenX, screenY) {
+  if (!id || state.detachedIds.has(id)) {
+    if (id) toast('这条笔记已经在独立窗口里了');
+    return;
+  }
+  try {
+    await flushSave();
+    await call('detachNote', {
+      id,
+      screenX: Number.isFinite(screenX) ? Math.round(screenX) : 0,
+      screenY: Number.isFinite(screenY) ? Math.round(screenY) : 0,
+    });
+    state.detachedIds.add(id);
+    applyDetachedEditorState();
+    toast('已放到独立便签窗口');
+  } catch (error) {
+    toast('打开独立窗口失败：' + error.message, 'error');
+  }
+}
+
+function detachCurrentNote() {
+  if (!state.currentNote) {
+    toast('先选择一条笔记', 'error');
+    return;
+  }
+  detachNoteById(state.currentNote.id, 0, 0);
 }
 
 async function newNote() {
@@ -3282,6 +3371,9 @@ function openAiPopover(anchor) {
      </button>
      <button class="pop-item" type="button" data-ai="mindmap">
        <svg class="icon"><use href="#i-ai"/></svg><span>生成脑图</span>
+     </button>
+     <button class="pop-item" type="button" data-ai="translateImage">
+       <svg class="icon"><use href="#i-sparkles"/></svg><span>翻译图片文字</span>
      </button>`,
     anchor
   );
@@ -3293,8 +3385,163 @@ function openAiPopover(anchor) {
   });
 }
 
-function makeLocalSummary(text, title) {
-  const sentences = String(text || '')
+function selectedText() {
+  const selection = window.getSelection();
+  if (selection && selection.rangeCount && !selection.isCollapsed) {
+    const value = selection.toString().trim();
+    if (value) return value;
+  }
+  return '';
+}
+
+const TRANSLATE_LANGUAGES = [
+  ['zh-CN', '中文'],
+  ['en', 'English'],
+  ['ja', '日本語'],
+  ['ko', '한국어'],
+  ['fr', 'Français'],
+  ['de', 'Deutsch'],
+  ['es', 'Español'],
+  ['ru', 'Русский'],
+];
+
+function openTranslateDialog(initialText = '', initialSource = '') {
+  if (!state.currentNote) {
+    toast('先选择一条笔记', 'error');
+    return;
+  }
+  const sourceText = initialText || selectedText() || state.currentNote.text || '';
+  const preference = state.settings.translation || {};
+  const preferredSource = preference.source && preference.source !== 'auto'
+    ? preference.source
+    : (/[\u4e00-\u9fff]/.test(sourceText) ? 'zh-CN' : 'en');
+  const source = initialSource || preferredSource;
+  const target = preference.target || (source === 'zh-CN' ? 'en' : 'zh-CN');
+  const options = (selected) => TRANSLATE_LANGUAGES
+    .map(([id, name]) => `<option value="${id}" ${id === selected ? 'selected' : ''}>${name}</option>`)
+    .join('');
+
+  showModal(`
+    <h3>翻译</h3>
+    <p>默认使用 MyMemory 免费在线接口，不需要 API Key；免费接口有频率限制。</p>
+    <div class="field-stack">
+      <label for="translateSource">原文</label>
+      <textarea id="translateSource" class="translate-source" spellcheck="false"></textarea>
+    </div>
+    <div class="translate-language-row">
+      <label>从 <select id="translateFrom">${options(source)}</select></label>
+      <label>到 <select id="translateTo">${options(target)}</select></label>
+    </div>
+    <div class="translate-result hidden" id="translateResult"></div>
+    <div class="modal-actions" style="justify-content:space-between">
+      <button class="btn ghost" type="button" id="translateRun">开始翻译</button>
+      <span style="display:flex;gap:8px">
+        <button class="btn ghost" type="button" data-translate-cancel>取消</button>
+        <button class="btn ghost" type="button" id="translateInsert" disabled>插入注释</button>
+        <button class="btn primary" type="button" id="translateNew" disabled>新建笔记</button>
+      </span>
+    </div>`);
+
+  const sourceInput = dom.modalCard.querySelector('#translateSource');
+  const resultBox = dom.modalCard.querySelector('#translateResult');
+  const fromSelect = dom.modalCard.querySelector('#translateFrom');
+  const toSelect = dom.modalCard.querySelector('#translateTo');
+  const insertButton = dom.modalCard.querySelector('#translateInsert');
+  const newButton = dom.modalCard.querySelector('#translateNew');
+  sourceInput.value = sourceText;
+  let translated = '';
+
+  dom.modalCard.querySelector('[data-translate-cancel]').addEventListener('click', () => closeModal(false));
+  dom.modalCard.querySelector('#translateRun').addEventListener('click', async () => {
+    const text = sourceInput.value.trim();
+    if (!text) {
+      toast('先输入要翻译的文字', 'error');
+      return;
+    }
+    await showProgress('正在翻译', '正在请求在线翻译服务…');
+    try {
+      const result = await call('translateText', {
+        text,
+        from: fromSelect.value,
+        to: toSelect.value,
+      });
+      translated = result?.text || '';
+      if (!translated) throw new Error('没有返回译文');
+      resultBox.textContent = translated;
+      resultBox.classList.remove('hidden');
+      insertButton.disabled = false;
+      newButton.disabled = false;
+      hideProgress();
+    } catch (error) {
+      hideProgress(true);
+      toast('翻译失败：' + error.message, 'error');
+    }
+  });
+
+  insertButton.addEventListener('click', () => {
+    if (!translated) return;
+    dom.body.insertAdjacentHTML(
+      'beforeend',
+      `<blockquote class="translation-annotation"><div class="translation-source">${escapeHtml(sourceInput.value)}</div><div class="translation-result">${escapeHtml(translated)}</div></blockquote>`
+    );
+    afterBodyEdit();
+    closeModal(false);
+    toast('翻译已插入笔记');
+  });
+
+  newButton.addEventListener('click', async () => {
+    if (!translated) return;
+    closeModal(false);
+    const sourceTitle = (state.currentNote?.title || '').trim();
+    await newNote();
+    state.currentNote.title = sourceTitle ? `翻译：${sourceTitle}` : '翻译笔记';
+    state.currentNote.html = `<div>${escapeHtml(translated)}</div>`;
+    state.currentNote.text = translated;
+    dom.titleInput.value = state.currentNote.title;
+    dom.body.innerHTML = state.currentNote.html;
+    scheduleSave();
+    toast('已新建翻译笔记');
+  });
+}
+
+async function runImageTranslation() {
+  if (!state.currentNote) return;
+  let figure = findFigure(state.selectedImage);
+  let picked = null;
+  if (!figure) {
+    try {
+      picked = await call('pickImage');
+      if (!picked) return;
+      figure = findFigure(picked.file);
+    } catch (error) {
+      toast('选择图片失败：' + error.message, 'error');
+      return;
+    }
+  }
+
+  const file = figure?.dataset.file || picked?.file;
+  if (!file) {
+    toast('没有可识别的图片', 'error');
+    return;
+  }
+
+  await showProgress('正在识别图片', '正在使用 Windows OCR 提取文字…');
+  try {
+    const result = await call('ocr', { file });
+    const text = (result?.text || '').trim();
+    hideProgress();
+    if (!text) {
+      toast('没有识别到文字');
+      return;
+    }
+    openTranslateDialog(text, '');
+  } catch (error) {
+    hideProgress(true);
+    toast('识别失败：' + error.message, 'error');
+  }
+}
+
+function makeLocalSummary(text, title) {  const sentences = String(text || '')
     .replace(/\s+/g, ' ')
     .split(/(?<=[。！？.!?])\s*/)
     .map((sentence) => sentence.trim())
@@ -3307,6 +3554,11 @@ async function runAiTool(tool) {
   if (!state.currentNote) return;
   const title = (state.currentNote.title || '').trim();
   const text = state.currentNote.text || extractPlainText();
+
+  if (tool === 'translateImage') {
+    await runImageTranslation();
+    return;
+  }
 
   if (tool === 'summary') {
     const summary = makeLocalSummary(text, title);
@@ -3884,6 +4136,40 @@ function handleNativeEvent(name, data) {
     return;
   }
 
+  if (name === 'noteChanged' && data.note) {
+    const note = normalizeNote(data.note);
+    const index = state.notes.findIndex((item) => item.id === note.id);
+    if (index >= 0) state.notes[index] = note;
+    else state.notes.push(note);
+    if (state.currentId === note.id) {
+      state.currentNote = note;
+      if (!state.dirty) {
+        dom.titleInput.value = note.title || '';
+        dom.body.innerHTML = note.html || '';
+        applyEditorColor(note);
+      }
+    }
+    renderList();
+    return;
+  }
+
+  if (name === 'detachedOpened' && data.id) {
+    state.detachedIds.add(data.id);
+    applyDetachedEditorState();
+    return;
+  }
+
+  if (name === 'detachedClosed' && data.id) {
+    state.detachedIds.delete(data.id);
+    applyDetachedEditorState();
+    return;
+  }
+
+  if (name === 'selectNote' && data.id) {
+    openNote(data.id);
+    return;
+  }
+
   if (name === 'voiceState') {
     if (data.state === 'listening') {
       setVoiceUi(true);
@@ -4391,6 +4677,7 @@ function renderSettingsPage() {
   renderCustomThemes();
   renderSettingsProfiles();
   renderShortcutSettings();
+  renderTranslationSettings();
   dom.appearancePath.textContent = state.settings.appearanceDir ? '当前目录：' + state.settings.appearanceDir : '';
   dom.settingsDataPath.textContent = state.profile.path ? '当前路径：' + state.profile.path : '';
   dom.privacyPasscodeText.textContent = state.settings.hasPasscode

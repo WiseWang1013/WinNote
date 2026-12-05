@@ -302,6 +302,27 @@ public sealed class NoteStore
         }
     }
 
+    public void SaveTranslationSettings(
+        string provider,
+        string source,
+        string target,
+        string? apiKey,
+        string? region)
+    {
+        lock (_gate)
+        {
+            _settings.TranslationProvider = string.IsNullOrWhiteSpace(provider) ? "mymemory" : provider.Trim();
+            _settings.TranslationSource = string.IsNullOrWhiteSpace(source) ? "auto" : source.Trim();
+            _settings.TranslationTarget = string.IsNullOrWhiteSpace(target) ? "zh-CN" : target.Trim();
+            if (!string.IsNullOrWhiteSpace(apiKey))
+            {
+                _settings.TranslationApiKey = apiKey.Trim();
+            }
+            _settings.TranslationRegion = string.IsNullOrWhiteSpace(region) ? null : region.Trim();
+            WriteSettings();
+        }
+    }
+
     public void SaveFolders(IEnumerable<FolderInfo> folders)
     {
         lock (_gate)

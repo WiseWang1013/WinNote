@@ -1,0 +1,186 @@
+using System.Net;
+using System.Net.Http;
+using System.Text.Json;
+
+namespace WinNote.Services;
+
+/// <summary>
+/// 3.5 翻译服务。默认使用 MyMemory 免费接口，不需要 API Key。
+/// 离线模型后续通过 WinNote-Models 目录接入，这个入口保持不变。
+/// </summary>
+public sealed class TranslationService
+{
+    private static readonly HttpClient Http = new()
+    {
+        Timeout = TimeSpan.FromSeconds(20),
+    };
+
+    public async Task<string> TranslateAsync(
+        string text,
+        string from,
+        string to,
+        string provider = "mymemory",
+        string? apiKey = null,
+        string? region = null)
+    {
+        text = (text ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            throw new ArgumentException("没有可翻译的文字。", nameof(text));
+        }
+        if (text.Length > 5000)
+        {
+            text = text[..5000];
+        }
+
+        return (provider ?? "mymemory").ToLowerInvariant() switch
+        {
+            "deepl" => await TranslateDeepLAsync(text, from, to, apiKey),
+            "microsoft" => await TranslateMicrosoftAsync(text, from, to, apiKey, region),
+            "offline" => throw new InvalidOperationException("离线模型尚未安装。请先在翻译设置里打开 WinNote-Models 并下载模型。"),
+            _ => await TranslateMyMemoryAsync(text, from, to),
+        };
+    }
+
+    private static async Task<string> TranslateMyMemoryAsync(string text, string from, string to)
+    {
+        var source = string.IsNullOrWhiteSpace(from) || from == "auto" ? "en" : from;
+        var target = string.IsNullOrWhiteSpace(to) ? "zh-CN" : to;
+        var pair = $"{MapLanguage(source)}|{MapLanguage(target)}";
+        var url = "https://api.mymemory.translated.net/get?q="
+                  + Uri.EscapeDataString(text)
+                  + "&langpair=" + Uri.EscapeDataString(pair);
+
+        using var response = await Http.GetAsync(url);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException("在线翻译服务暂时不可用。");
+        }
+
+        await using var stream = await response.Content.ReadAsStreamAsync();
+        using var document = await JsonDocument.ParseAsync(stream);
+        var root = document.RootElement;
+
+        if (root.TryGetProperty("responseStatus", out var status)
+            && status.ValueKind == JsonValueKind.Number
+            && status.GetInt32() is < 200 or >= 300)
+        {
+            var message = root.TryGetProperty("responseDetails", out var detail)
+                ? detail.GetString()
+                : "在线翻译失败";
+            throw new InvalidOperationException(message ?? "在线翻译失败");
+        }
+
+        if (!root.TryGetProperty("responseData", out var data)
+            || !data.TryGetProperty("translatedText", out var translated))
+        {
+            throw new InvalidOperationException("在线翻译没有返回结果。");
+        }
+
+        return WebUtility.HtmlDecode(translated.GetString() ?? "").Trim();
+    }
+
+    private static async Task<string> TranslateDeepLAsync(string text, string from, string to, string? apiKey)
+    {
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            throw new InvalidOperationException("DeepL 需要 API Key，请先在翻译设置里填写。");
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "https://api-free.deepl.com/v2/translate");
+        request.Headers.TryAddWithoutValidation("Authorization", "DeepL-Auth-Key " + apiKey);
+        request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["text"] = text,
+            ["target_lang"] = DeepLTarget(to),
+            ["source_lang"] = DeepLSource(from),
+        });
+        using var response = await Http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException("DeepL 翻译失败，请检查 API Key 或额度。");
+        }
+        await using var stream = await response.Content.ReadAsStreamAsync();
+        using var document = await JsonDocument.ParseAsync(stream);
+        if (!document.RootElement.TryGetProperty("translations", out var translations)
+            || translations.GetArrayLength() == 0)
+        {
+            throw new InvalidOperationException("DeepL 没有返回译文。");
+        }
+        return translations[0].GetProperty("text").GetString() ?? "";
+    }
+
+    private static async Task<string> TranslateMicrosoftAsync(
+        string text,
+        string from,
+        string to,
+        string? apiKey,
+        string? region)
+    {
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            throw new InvalidOperationException("Microsoft Translator 需要 API Key，请先在翻译设置里填写。");
+        }
+
+        var target = MapLanguage(to);
+        var url = "https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to="
+                  + Uri.EscapeDataString(target);
+        if (!string.IsNullOrWhiteSpace(from) && from != "auto")
+        {
+            url += "&from=" + Uri.EscapeDataString(MapLanguage(from));
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.TryAddWithoutValidation("Ocp-Apim-Subscription-Key", apiKey);
+        if (!string.IsNullOrWhiteSpace(region))
+        {
+            request.Headers.TryAddWithoutValidation("Ocp-Apim-Subscription-Region", region);
+        }
+        var body = JsonSerializer.Serialize(new[] { new { Text = text } });
+        request.Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+        using var response = await Http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException("Microsoft Translator 翻译失败，请检查 Key、区域或额度。");
+        }
+        await using var stream = await response.Content.ReadAsStreamAsync();
+        using var document = await JsonDocument.ParseAsync(stream);
+        if (document.RootElement.GetArrayLength() == 0)
+        {
+            throw new InvalidOperationException("Microsoft Translator 没有返回译文。");
+        }
+        return document.RootElement[0].GetProperty("translations")[0].GetProperty("text").GetString() ?? "";
+    }
+
+    private static string DeepLSource(string from)
+    {
+        return string.IsNullOrWhiteSpace(from) || from == "auto" ? "" : MapLanguage(from).ToUpperInvariant();
+    }
+
+    private static string DeepLTarget(string to)
+    {
+        var mapped = MapLanguage(to);
+        return mapped.ToUpperInvariant() switch
+        {
+            "ZH-CN" => "ZH",
+            _ => mapped.ToUpperInvariant(),
+        };
+    }
+
+    private static string MapLanguage(string language)
+    {
+        return language.ToLowerInvariant() switch
+        {
+            "zh" or "zh-cn" or "zh-hans" => "zh-CN",
+            "zh-tw" or "zh-hant" => "zh-TW",
+            "ja" => "ja",
+            "ko" => "ko",
+            "fr" => "fr",
+            "de" => "de",
+            "es" => "es",
+            "ru" => "ru",
+            "en" => "en",
+            _ => language,
+        };
+    }
+}

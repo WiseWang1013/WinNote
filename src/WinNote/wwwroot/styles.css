@@ -2240,6 +2240,56 @@ body[data-anim="off"] *::after {
 .shortcut-key-btn { min-width: 118px; padding: 7px 12px; border: 1px solid var(--line-strong, var(--line)); border-radius: 8px; background: var(--panel-2); color: var(--text); font-family: "Cascadia Code", Consolas, monospace; font-size: 11px; cursor: pointer; }
 .shortcut-key-btn:hover { border-color: var(--accent); }
 .shortcut-key-btn.recording { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+
+.translate-source {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  line-height: 1.65;
+}
+.translate-language-row { display: flex; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+.translate-language-row label { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-2); }
+.translate-language-row select { max-width: 150px; }
+.translate-result {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 180px;
+  overflow: auto;
+}
+.translation-annotation {
+  margin: 12px 0;
+  padding: 9px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 7px 7px 0;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.translation-source { opacity: .62; margin-bottom: 4px; }
+.translation-result { font-weight: 500; }
+.translation-settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.translation-settings-grid label { display: flex; flex-direction: column; gap: 5px; font-size: 11px; color: var(--text-2); }
+.translation-settings-grid input,
+.translation-settings-grid select { width: 100%; box-sizing: border-box; }
+.setting-actions { display: flex; gap: 8px; margin-top: 13px; flex-wrap: wrap; }
+@media (max-width: 760px) { .translation-settings-grid { grid-template-columns: 1fr; } }
+
 .about-card { display: flex; gap: 14px; align-items: center; margin-top: 13px; padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--card-shadow); }
 .about-card img { width: 54px; height: 54px; border-radius: 16px; flex: none; }
 .about-card h3 { margin: 0; font-size: 15px; font-weight: 650; }

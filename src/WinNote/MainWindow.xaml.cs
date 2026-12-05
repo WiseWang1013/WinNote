@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private readonly NoteStore _store;
     private readonly VoiceService _voice = new();
     private readonly AudioRecorder _recorder = new();
+    private readonly TranslationService _translation = new();
     private ImportService _importer;
     private HwndSource? _hwndSource;
     private IntPtr _hotKeyHandle;
@@ -30,6 +31,16 @@ public partial class MainWindow : Window
     private const int MoveWindowHotKeyId = 0x574F;
     private bool _allowClose;
     private string _theme = "light";
+    private CoreWebView2Environment? _webEnvironment;
+    private string _webDir = "";
+    private readonly Dictionary<string, DetachedNoteWindow> _detachedWindows = new(StringComparer.OrdinalIgnoreCase);
+
+    public string CurrentTheme => _theme;
+    public string CurrentStyle => _store.Settings.ThemeId;
+    public string StoreImagesDir => _store.ImagesDir;
+    public string StoreFilesDir => _store.FilesDir;
+    public string StoreAppearanceDir => _store.AppearanceDir;
+    public string ModelsDir { get; private set; } = "";
 
     public MainWindow()
     {
@@ -38,8 +49,10 @@ public partial class MainWindow : Window
         _profiles = new ProfileStore();
         _store = new NoteStore(_profiles.Active.Path);
         _store.Load();
+        DataMigration.Ensure(_store.DataDir);
         _theme = _store.Theme;
         _importer = new ImportService(_store.ImagesDir);
+        ModelsDir = ResolveModelsDir();
         ApplyTheme(_theme);
 
         _voice.FinalText += OnVoiceFinalText;
@@ -87,6 +100,8 @@ public partial class MainWindow : Window
         Directory.CreateDirectory(_store.FilesDir);
 
         var environment = await CoreWebView2Environment.CreateAsync(null, userDataDir);
+        _webEnvironment = environment;
+        _webDir = webDir;
         await Web.EnsureCoreWebView2Async(environment);
 
         var core = Web.CoreWebView2;
@@ -366,12 +381,40 @@ public partial class MainWindow : Window
                     Reply(message, null);
                     break;
 
+                case "detachNote":
+                {
+                    var id = PayloadString(payload, "id") ?? "";
+                    var screenX = PayloadInt(payload, "screenX", int.MinValue);
+                    var screenY = PayloadInt(payload, "screenY", int.MinValue);
+                    OpenDetachedNote(id, screenX, screenY);
+                    Reply(message, new { id });
+                    break;
+                }
+
+                case "translateText":
+                {
+                    var text = PayloadString(payload, "text") ?? "";
+                    var from = PayloadString(payload, "from") ?? "en";
+                    var to = PayloadString(payload, "to") ?? "zh-CN";
+                    var translated = await _translation.TranslateAsync(
+                        text,
+                        from,
+                        to,
+                        _store.Settings.TranslationProvider,
+                        _store.Settings.TranslationApiKey,
+                        _store.Settings.TranslationRegion);
+                    Reply(message, new { text = translated, from, to });
+                    break;
+                }
+
                 case "switchProfile":
                 {
+                    CloseAllDetachedWindows();
                     var id = PayloadString(payload, "id") ?? "";
                     var password = PayloadString(payload, "password") ?? "";
                     var profile = _profiles.SetActive(id);
                     _store.SwitchTo(profile.Path);
+                    DataMigration.Ensure(profile.Path);
                     if (_store.IsPrivate && _store.IsLocked && !string.IsNullOrEmpty(password))
                     {
                         _store.Unlock(password);
@@ -515,9 +558,32 @@ public partial class MainWindow : Window
 
                 case "createProfile":
                 {
+                    CloseAllDetachedWindows();
                     var name = PayloadString(payload, "name") ?? "新数据文件夹";
                     var profile = _profiles.Add(name);
                     _store.SwitchTo(profile.Path);
+                    DataMigration.Ensure(profile.Path);
+                    _theme = _store.Theme;
+                    _importer = new ImportService(_store.ImagesDir);
+                    ApplyTheme(_theme);
+                    RemapMediaHosts();
+                    Reply(message, BuildDataPayload());
+                    break;
+                }
+
+                case "createPrivateProfile":
+                {
+                    CloseAllDetachedWindows();
+                    var name = PayloadString(payload, "name") ?? "私密数据文件夹";
+                    var password = PayloadString(payload, "password") ?? "";
+                    if (password.Length < 4)
+                    {
+                        throw new InvalidOperationException("私密文件夹密码至少 4 位。");
+                    }
+                    var profile = _profiles.Add(name, null, true);
+                    _store.SwitchTo(profile.Path);
+                    DataMigration.Ensure(profile.Path);
+                    _store.EnablePrivate(password);
                     _theme = _store.Theme;
                     _importer = new ImportService(_store.ImagesDir);
                     ApplyTheme(_theme);
@@ -528,6 +594,7 @@ public partial class MainWindow : Window
 
                 case "chooseDataFolder":
                 {
+                    CloseAllDetachedWindows();
                     var dialog = new OpenFolderDialog
                     {
                         Title = "选择数据文件夹（原有内容不会被移动或删除）",
@@ -548,6 +615,7 @@ public partial class MainWindow : Window
 
                     var profile = _profiles.Add(name, selected);
                     _store.SwitchTo(profile.Path);
+                    DataMigration.Ensure(profile.Path);
                     _theme = _store.Theme;
                     _importer = new ImportService(_store.ImagesDir);
                     ApplyTheme(_theme);
@@ -986,6 +1054,32 @@ public partial class MainWindow : Window
                     Reply(message, new { path = _store.DataDir });
                     break;
 
+                case "openModelsFolder":
+                    Directory.CreateDirectory(ModelsDir);
+                    Process.Start(new ProcessStartInfo("explorer.exe", ModelsDir) { UseShellExecute = true });
+                    Reply(message, new { path = ModelsDir });
+                    break;
+
+                case "saveTranslationSettings":
+                {
+                    var provider = PayloadString(payload, "provider") ?? "mymemory";
+                    var source = PayloadString(payload, "source") ?? "auto";
+                    var target = PayloadString(payload, "target") ?? "zh-CN";
+                    var apiKey = PayloadString(payload, "apiKey") ?? "";
+                    var region = PayloadString(payload, "region") ?? "";
+                    _store.SaveTranslationSettings(provider, source, target, apiKey, region);
+                    Reply(message, new
+                    {
+                        provider = _store.Settings.TranslationProvider,
+                        source = _store.Settings.TranslationSource,
+                        target = _store.Settings.TranslationTarget,
+                        hasApiKey = !string.IsNullOrWhiteSpace(_store.Settings.TranslationApiKey),
+                        region = _store.Settings.TranslationRegion,
+                        modelsDir = ModelsDir,
+                    });
+                    break;
+                }
+
                 case "voiceStart":
                 {
                     if (_voice.Start(out var error))
@@ -1340,6 +1434,196 @@ public partial class MainWindow : Window
         });
     }
 
+    public object? GetDetachedNote(string id)
+    {
+        var note = _store.Notes.FirstOrDefault(item => item.Id == id);
+        if (note is null)
+        {
+            return null;
+        }
+
+        return new
+        {
+            note,
+            theme = _theme,
+            style = _store.Settings.ThemeId,
+            accent = _store.Settings.Accent,
+            radiusStyle = _store.Settings.RadiusStyle,
+            appearance = BuildAppearancePayload(),
+        };
+    }
+
+    public object? SaveDetachedNote(string id, Note incoming)
+    {
+        var existing = _store.Notes.FirstOrDefault(item => item.Id == id);
+        if (existing is null)
+        {
+            return null;
+        }
+
+        existing.Title = incoming.Title ?? "";
+        existing.Html = incoming.Html ?? "";
+        existing.Text = incoming.Text ?? "";
+        existing.Images = incoming.Images ?? Array.Empty<string>();
+        existing.Files = incoming.Files ?? Array.Empty<string>();
+        existing.Tags = incoming.Tags ?? Array.Empty<string>();
+        existing.UpdatedAt = DateTimeOffset.Now.ToString("o");
+        _store.SaveAll(_store.Notes.ToList());
+        BroadcastNoteChanged(existing);
+        return new
+        {
+            note = existing,
+            savedAt = existing.UpdatedAt,
+        };
+    }
+
+    private void BroadcastNoteChanged(Note note)
+    {
+        foreach (var window in _detachedWindows.Values.ToList())
+        {
+            window.NotifyNoteChanged(note);
+        }
+
+        try
+        {
+            Web.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new
+            {
+                @event = "noteChanged",
+                note,
+            }, JsonDefaults.Options));
+        }
+        catch
+        {
+            // ignored
+        }
+    }
+
+    private void OpenDetachedNote(string id, int screenX, int screenY)
+    {
+        if (_detachedWindows.TryGetValue(id, out var existing))
+        {
+            existing.Activate();
+            return;
+        }
+        if (_webEnvironment is null || string.IsNullOrWhiteSpace(_webDir))
+        {
+            return;
+        }
+
+        var note = _store.Notes.FirstOrDefault(item => item.Id == id);
+        if (note is null)
+        {
+            return;
+        }
+
+        var window = new DetachedNoteWindow(this, id, _webEnvironment, _webDir)
+        {
+            Title = string.IsNullOrWhiteSpace(note.Title) ? "无标题便签" : note.Title,
+        };
+        if (screenX != int.MinValue && screenY != int.MinValue)
+        {
+            window.Left = Math.Max(0, screenX + 12);
+            window.Top = Math.Max(0, screenY + 12);
+        }
+        else
+        {
+            window.Left = Math.Max(0, Left + 80);
+            window.Top = Math.Max(0, Top + 80);
+        }
+
+        _detachedWindows[id] = window;
+        window.Show();
+        try
+        {
+            Web.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new
+            {
+                @event = "detachedOpened",
+                id,
+            }, JsonDefaults.Options));
+        }
+        catch
+        {
+            // ignored
+        }
+    }
+
+    public void DetachedWindowClosed(DetachedNoteWindow window)
+    {
+        if (_detachedWindows.TryGetValue(window.NoteId, out var tracked) && ReferenceEquals(tracked, window))
+        {
+            _detachedWindows.Remove(window.NoteId);
+        }
+
+        try
+        {
+            Web.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new
+            {
+                @event = "detachedClosed",
+                id = window.NoteId,
+            }, JsonDefaults.Options));
+        }
+        catch
+        {
+            // ignored
+        }
+    }
+
+    public void ReturnFromDetached(string id, DetachedNoteWindow window)
+    {
+        window.Close();
+        Activate();
+        try
+        {
+            Web.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new
+            {
+                @event = "selectNote",
+                id,
+            }, JsonDefaults.Options));
+        }
+        catch
+        {
+            // ignored
+        }
+    }
+
+    private void CloseAllDetachedWindows()
+    {
+        foreach (var window in _detachedWindows.Values.ToList())
+        {
+            try
+            {
+                window.Close();
+            }
+            catch
+            {
+                // ignored
+            }
+        }
+        _detachedWindows.Clear();
+    }
+
+    private static string ResolveModelsDir()
+    {
+        var portable = Path.Combine(AppContext.BaseDirectory, "WinNote-Models");
+        try
+        {
+            Directory.CreateDirectory(portable);
+            var probe = Path.Combine(portable, ".write-test");
+            File.WriteAllText(probe, "ok");
+            File.Delete(probe);
+            return portable;
+        }
+        catch
+        {
+            var local = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "WinNote",
+                "Models");
+            Directory.CreateDirectory(local);
+            return local;
+        }
+    }
+
     private object BuildDataPayload()
     {        return new
         {
@@ -1355,6 +1639,15 @@ public partial class MainWindow : Window
                 customThemes = ListCustomThemes(),
                 appearanceDir = _store.AppearanceDir,
                 shortcuts = _store.Settings.Shortcuts,
+                translation = new
+                {
+                    provider = _store.Settings.TranslationProvider,
+                    source = _store.Settings.TranslationSource,
+                    target = _store.Settings.TranslationTarget,
+                    hasApiKey = !string.IsNullOrWhiteSpace(_store.Settings.TranslationApiKey),
+                    region = _store.Settings.TranslationRegion,
+                },
+                modelsDir = ModelsDir,
             },
             profile = new
             {
@@ -1819,6 +2112,7 @@ public partial class MainWindow : Window
 
         try
         {
+            CloseAllDetachedWindows();
             _store.Seal();
         }
         catch
