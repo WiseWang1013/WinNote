@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
@@ -21,7 +23,8 @@ public sealed class TranslationService
         string to,
         string provider = "mymemory",
         string? apiKey = null,
-        string? region = null)
+        string? region = null,
+        string? modelsDir = null)
     {
         text = (text ?? "").Trim();
         if (string.IsNullOrWhiteSpace(text))
@@ -37,9 +40,72 @@ public sealed class TranslationService
         {
             "deepl" => await TranslateDeepLAsync(text, from, to, apiKey),
             "microsoft" => await TranslateMicrosoftAsync(text, from, to, apiKey, region),
-            "offline" => throw new InvalidOperationException("离线模型尚未安装。请先在翻译设置里打开 WinNote-Models 并下载模型。"),
+            "offline" => await TranslateOfflineAsync(text, from, to, modelsDir),
             _ => await TranslateMyMemoryAsync(text, from, to),
         };
+    }
+
+    private static async Task<string> TranslateOfflineAsync(
+        string text,
+        string from,
+        string to,
+        string? modelsDir)
+    {
+        if (string.IsNullOrWhiteSpace(modelsDir))
+        {
+            throw new InvalidOperationException("没有配置 WinNote-Models 目录。");
+        }
+
+        var sidecar = Path.Combine(modelsDir, "translate", "winnote-translate.exe");
+        if (!File.Exists(sidecar))
+        {
+            throw new InvalidOperationException(
+                "还没有安装离线翻译引擎。请把 winnote-translate.exe 和模型放到 WinNote-Models\\translate。");
+        }
+
+        var request = JsonSerializer.Serialize(new
+        {
+            text,
+            from = string.IsNullOrWhiteSpace(from) ? "auto" : from,
+            to = string.IsNullOrWhiteSpace(to) ? "zh-CN" : to,
+            models = Path.Combine(modelsDir, "translate", "models"),
+        });
+
+        using var process = new System.Diagnostics.Process
+        {
+            StartInfo = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = sidecar,
+                UseShellExecute = false,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+                StandardOutputEncoding = System.Text.Encoding.UTF8,
+                StandardErrorEncoding = System.Text.Encoding.UTF8,
+            },
+        };
+        process.Start();
+        await process.StandardInput.WriteLineAsync(request);
+        await process.StandardInput.FlushAsync();
+        process.StandardInput.Close();
+        var output = await process.StandardOutput.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        if (process.ExitCode != 0 || string.IsNullOrWhiteSpace(output))
+        {
+            throw new InvalidOperationException("离线翻译引擎没有返回结果。");
+        }
+
+        using var document = JsonDocument.Parse(output);
+        if (!document.RootElement.TryGetProperty("ok", out var ok) || !ok.GetBoolean()
+            || !document.RootElement.TryGetProperty("text", out var result))
+        {
+            var error = document.RootElement.TryGetProperty("error", out var detail)
+                ? detail.GetString()
+                : "离线翻译失败";
+            throw new InvalidOperationException(error ?? "离线翻译失败");
+        }
+        return result.GetString() ?? "";
     }
 
     private static async Task<string> TranslateMyMemoryAsync(string text, string from, string to)

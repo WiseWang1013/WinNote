@@ -402,7 +402,8 @@ public partial class MainWindow : Window
                         to,
                         _store.Settings.TranslationProvider,
                         _store.Settings.TranslationApiKey,
-                        _store.Settings.TranslationRegion);
+                        _store.Settings.TranslationRegion,
+                        ModelsDir);
                     Reply(message, new { text = translated, from, to });
                     break;
                 }
