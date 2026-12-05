@@ -17,6 +17,18 @@ public sealed class AppSettings
     public int TopSafeInset { get; set; }
     public string OcrLanguage { get; set; } = "zh-Hans";
     public List<FolderInfo> Folders { get; set; } = new();
+    public Dictionary<string, string> Shortcuts { get; set; } = CreateDefaultShortcuts();
     public string? LockSalt { get; set; }
     public string? LockHash { get; set; }
+
+    public static Dictionary<string, string> CreateDefaultShortcuts() => new()
+    {
+        ["newNote"] = "Ctrl+N",
+        ["importFile"] = "Ctrl+O",
+        ["search"] = "Ctrl+F",
+        ["save"] = "Ctrl+S",
+        ["openSettings"] = "Ctrl+,",
+        ["globalQuickNote"] = "Ctrl+Alt+N",
+        ["moveWindow"] = "Ctrl+Alt+M",
+    };
 }

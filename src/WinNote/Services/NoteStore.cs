@@ -285,6 +285,23 @@ public sealed class NoteStore
         }
     }
 
+    public void SaveShortcuts(Dictionary<string, string> shortcuts)
+    {
+        lock (_gate)
+        {
+            var merged = AppSettings.CreateDefaultShortcuts();
+            foreach (var pair in shortcuts)
+            {
+                if (!string.IsNullOrWhiteSpace(pair.Key) && !string.IsNullOrWhiteSpace(pair.Value))
+                {
+                    merged[pair.Key] = pair.Value.Trim();
+                }
+            }
+            _settings.Shortcuts = merged;
+            WriteSettings();
+        }
+    }
+
     public void SaveFolders(IEnumerable<FolderInfo> folders)
     {
         lock (_gate)
@@ -360,6 +377,16 @@ public sealed class NoteStore
         if (_settings.Folders.Count == 0)
         {
             _settings.Folders = CreateDefaultFolders();
+        }
+
+        var defaultShortcuts = AppSettings.CreateDefaultShortcuts();
+        _settings.Shortcuts ??= new Dictionary<string, string>();
+        foreach (var pair in defaultShortcuts)
+        {
+            if (string.IsNullOrWhiteSpace(_settings.Shortcuts.GetValueOrDefault(pair.Key)))
+            {
+                _settings.Shortcuts[pair.Key] = pair.Value;
+            }
         }
 
         foreach (var folder in _settings.Folders)
