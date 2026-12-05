@@ -28,6 +28,15 @@
 - **数据升级**：普通 3.0–3.2 data 文件夹可直接打开；首次打开写 `winnote-meta.json` 和 `notes.json.pre-3.5.bak`，不破坏旧结构
 - 3.2 私密文件夹继续支持；旧版不能读取私密文件夹
 
+## 3.5 整合包（首次启动自动释放 sidecar）
+
+- 下载的整合版 `WinNote.exe` 约 264 MB，里面带编译好的离线 sidecar
+- 第一次打开时会自动创建 `WinNote-Models\translate`，把 `winnote-translate.exe` 释放进去
+- 释放后主程序会自动替换成约 69 MB 的精简版，并重新打开
+- 精简版以后不会再重复释放
+- 离线模型约 300 MB 仍然单独放在 `WinNote-Models`，不塞进主程序
+- sidecar 自带运行库，不需要用户装 Python 或 VC++
+
 ## 下载
 
 - GitHub 发布页：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.2.0>

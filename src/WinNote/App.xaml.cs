@@ -40,6 +40,11 @@ public partial class App : Application
                 }
             }
         };
+
+        if (Services.SelfDeployService.TrySelfDeploy())
+        {
+            Shutdown();
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
