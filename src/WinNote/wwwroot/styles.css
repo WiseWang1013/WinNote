@@ -2282,6 +2282,9 @@ body[data-anim="off"] *::after {
   line-height: 1.7;
 }
 .translation-source { opacity: .62; margin-bottom: 4px; }
+.transfer-source-row { display: flex; align-items: flex-end; gap: 8px; }
+.transfer-source-row .field-stack { flex: 1; min-width: 0; }
+.transfer-source-row > .btn { margin-bottom: 1px; flex: none; }
 .translation-result { font-weight: 500; }
 .translate-modal {
   width: min(700px, 92vw) !important;

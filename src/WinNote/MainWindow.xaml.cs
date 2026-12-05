@@ -454,101 +454,87 @@ public partial class MainWindow : Window
                                   ?? throw new InvalidOperationException("找不到这个数据文件夹。");
                     var source = new NoteStore(profile.Path);
                     source.Load();
-                    if (source.IsPrivate && source.IsLocked)
+                    var reply = BuildTransferNotesReply(source, payload, profile.Id, profile.Name, profile.Path, profile.Private);
+                    Reply(message, reply);
+                    break;
+                }
+
+                case "chooseTransferFolder":
+                {
+                    var dialog = new OpenFolderDialog
                     {
-                        var password = PayloadString(payload, "password") ?? "";
-                        if (string.IsNullOrEmpty(password))
-                        {
-                            source.Lock();
-                            Reply(message, new
-                            {
-                                locked = true,
-                                profile = new { id = profile.Id, name = profile.Name, path = profile.Path, isPrivate = true },
-                                notes = Array.Empty<object>(),
-                            });
-                            break;
-                        }
-                        source.Unlock(password);
+                        Title = "选择要导入笔记的数据文件夹",
+                        Multiselect = false,
+                    };
+                    if (dialog.ShowDialog(this) != true)
+                    {
+                        Reply(message, null);
+                        break;
                     }
 
-                    var summaries = source.Notes
-                        .Where(note => !note.Deleted)
-                        .OrderByDescending(note => note.UpdatedAt)
-                        .Select(note => new
-                        {
-                            id = note.Id,
-                            title = note.Title,
-                            text = note.Text,
-                            updatedAt = note.UpdatedAt,
-                            locked = note.Locked,
-                        })
-                        .ToList();
-                    source.Lock();
-                    Reply(message, new
+                    var path = dialog.FolderName;
+                    if (!File.Exists(Path.Combine(path, "notes.json")))
                     {
-                        locked = false,
-                        profile = new { id = profile.Id, name = profile.Name, path = profile.Path, isPrivate = profile.Private },
-                        notes = summaries,
-                    });
+                        throw new InvalidOperationException("这个文件夹里没有 notes.json，不是 WinNote 数据文件夹。");
+                    }
+                    var name = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                    Reply(message, new { path, name = string.IsNullOrWhiteSpace(name) ? path : name });
+                    break;
+                }
+
+                case "listTransferFolder":
+                {
+                    var path = PayloadString(payload, "path") ?? "";
+                    if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
+                    {
+                        throw new InvalidOperationException("找不到这个数据文件夹。");
+                    }
+                    if (string.Equals(Path.GetFullPath(path), Path.GetFullPath(_store.DataDir), StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new InvalidOperationException("来源不能是当前数据文件夹。");
+                    }
+                    if (!File.Exists(Path.Combine(path, "notes.json")))
+                    {
+                        throw new InvalidOperationException("这个文件夹里没有 notes.json，不是 WinNote 数据文件夹。");
+                    }
+
+                    var source = new NoteStore(path);
+                    source.Load();
+                    var name = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                    var reply = BuildTransferNotesReply(source, payload, "external", name, path, source.IsPrivate);
+                    Reply(message, reply);
                     break;
                 }
 
                 case "importProfileNotes":
                 {
                     var sourceId = PayloadString(payload, "sourceId") ?? "";
-                    var password = PayloadString(payload, "password") ?? "";
-                    var selected = payload.TryGetProperty("noteIds", out var idsElement)
-                        ? idsElement.EnumerateArray().Select(item => item.GetString() ?? "").Where(item => item.Length > 0).ToHashSet()
-                        : new HashSet<string>();
-                    if (selected.Count == 0)
-                    {
-                        throw new InvalidOperationException("没有选择要导入的笔记。");
-                    }
-
                     var profile = _profiles.Profiles.FirstOrDefault(item => item.Id == sourceId)
                                   ?? throw new InvalidOperationException("找不到来源数据文件夹。");
                     if (profile.Id == _profiles.ActiveId)
                     {
                         throw new InvalidOperationException("来源不能是当前数据文件夹。");
                     }
-
                     var source = new NoteStore(profile.Path);
-                    source.Load();
-                    if (source.IsPrivate)
+                    var added = ImportProfileNotes(source, payload);
+                    Reply(message, new
                     {
-                        if (string.IsNullOrEmpty(password))
-                        {
-                            throw new UnauthorizedAccessException("来源私密文件夹需要密码。");
-                        }
-                        source.Unlock(password);
-                    }
+                        added,
+                        data = BuildDataPayload(),
+                    });
+                    break;
+                }
 
-                    var targetNotes = _store.Notes.ToList();
-                    var added = 0;
-                    foreach (var note in source.Notes.Where(note => !note.Deleted && selected.Contains(note.Id)))
+                case "importTransferFolder":
+                {
+                    var path = PayloadString(payload, "sourcePath") ?? "";
+                    if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path)
+                        || string.Equals(Path.GetFullPath(path), Path.GetFullPath(_store.DataDir), StringComparison.OrdinalIgnoreCase))
                     {
-                        var clone = JsonSerializer.Deserialize<Note>(
-                            JsonSerializer.Serialize(note, JsonDefaults.Options),
-                            JsonDefaults.Options);
-                        if (clone is null)
-                        {
-                            continue;
-                        }
-
-                        if (targetNotes.Any(item => item.Id == clone.Id))
-                        {
-                            clone.Id = "n_" + Guid.NewGuid().ToString("N")[..10];
-                        }
-                        CopyNoteMedia(source, clone);
-                        targetNotes.Add(clone);
-                        added++;
+                        throw new InvalidOperationException("来源不能是当前数据文件夹。");
                     }
-
-                    source.Lock();
-                    if (added > 0)
-                    {
-                        _store.SaveAll(targetNotes);
-                    }
+                    var source = new NoteStore(path);
+                    var added = ImportProfileNotes(source, payload);
                     Reply(message, new
                     {
                         added,
@@ -1601,6 +1587,101 @@ public partial class MainWindow : Window
             }
         }
         _detachedWindows.Clear();
+    }
+
+    private object BuildTransferNotesReply(
+        NoteStore source,
+        JsonElement payload,
+        string id,
+        string name,
+        string path,
+        bool isPrivate)
+    {
+        if (source.IsPrivate && source.IsLocked)
+        {
+            var password = PayloadString(payload, "password") ?? "";
+            if (string.IsNullOrEmpty(password))
+            {
+                source.Lock();
+                return new
+                {
+                    locked = true,
+                    profile = new { id, name, path, isPrivate = true },
+                    notes = Array.Empty<object>(),
+                };
+            }
+            source.Unlock(password);
+        }
+
+        var summaries = source.Notes
+            .Where(note => !note.Deleted)
+            .OrderByDescending(note => note.UpdatedAt)
+            .Select(note => new
+            {
+                id = note.Id,
+                title = note.Title,
+                text = note.Text,
+                updatedAt = note.UpdatedAt,
+                locked = note.Locked,
+            })
+            .ToList();
+        source.Lock();
+        return new
+        {
+            locked = false,
+            profile = new { id, name, path, isPrivate },
+            notes = summaries,
+        };
+    }
+
+    private int ImportProfileNotes(NoteStore source, JsonElement payload)
+    {
+        var password = PayloadString(payload, "password") ?? "";
+        var selected = payload.TryGetProperty("noteIds", out var idsElement)
+            ? idsElement.EnumerateArray().Select(item => item.GetString() ?? "").Where(item => item.Length > 0).ToHashSet()
+            : new HashSet<string>();
+        if (selected.Count == 0)
+        {
+            throw new InvalidOperationException("没有选择要导入的笔记。");
+        }
+
+        source.Load();
+        if (source.IsPrivate)
+        {
+            if (string.IsNullOrEmpty(password))
+            {
+                throw new UnauthorizedAccessException("来源私密文件夹需要密码。");
+            }
+            source.Unlock(password);
+        }
+
+        var targetNotes = _store.Notes.ToList();
+        var added = 0;
+        foreach (var note in source.Notes.Where(note => !note.Deleted && selected.Contains(note.Id)))
+        {
+            var clone = JsonSerializer.Deserialize<Note>(
+                JsonSerializer.Serialize(note, JsonDefaults.Options),
+                JsonDefaults.Options);
+            if (clone is null)
+            {
+                continue;
+            }
+
+            if (targetNotes.Any(item => item.Id == clone.Id))
+            {
+                clone.Id = "n_" + Guid.NewGuid().ToString("N")[..10];
+            }
+            CopyNoteMedia(source, clone);
+            targetNotes.Add(clone);
+            added++;
+        }
+
+        source.Lock();
+        if (added > 0)
+        {
+            _store.SaveAll(targetNotes);
+        }
+        return added;
     }
 
     private static string ResolveModelsDir()

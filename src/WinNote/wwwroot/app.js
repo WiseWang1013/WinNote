@@ -2776,22 +2776,21 @@ async function lockPrivateProfile() {
 
 async function openTransferDialog() {
   const profiles = (state.profile?.profiles || []).filter((profile) => profile.id !== state.profile?.id);
-  if (!profiles.length) {
-    toast('没有其他数据文件夹可读取', 'error');
-    return;
-  }
-
-  const sourceOptions = profiles
-    .map((profile) => `<option value="${escapeHtml(profile.id)}">${escapeHtml(profile.name)}${profile.private ? ' · 私密' : ''}</option>`)
-    .join('');
+  const sourceOptions = profiles.length
+    ? profiles.map((profile) => `<option value="${escapeHtml(profile.id)}">${escapeHtml(profile.name)}${profile.private ? ' · 私密' : ''}</option>`).join('')
+    : '<option value="">没有登记的其他数据文件夹</option>';
 
   showModal(`
     <h3>跨数据文件夹传输</h3>
     <p>从另一个数据文件夹选择笔记，导入到当前文件夹「${escapeHtml(state.profile?.name || '')}」。当前目标如果是私密文件夹，会自动加密。</p>
-    <div class="field-stack">
-      <label for="transferSource">来源数据文件夹</label>
-      <select id="transferSource">${sourceOptions}</select>
+    <div class="transfer-source-row">
+      <div class="field-stack">
+        <label for="transferSource">已登记的数据文件夹</label>
+        <select id="transferSource">${sourceOptions}</select>
+      </div>
+      <button class="btn ghost" type="button" id="transferBrowse">选择文件夹…</button>
     </div>
+    <p class="setting-note" id="transferFolderText">没有其他数据文件夹？点「选择文件夹」直接选 notes.json 所在的目录。</p>
     <div class="field-stack">
       <label for="transferPassword">来源私密文件夹密码（如果来源是私密文件夹）</label>
       <input id="transferPassword" type="password" autocomplete="off" spellcheck="false" placeholder="非私密文件夹留空">
@@ -2810,15 +2809,24 @@ async function openTransferDialog() {
   const loadButton = dom.modalCard.querySelector('#transferLoad');
   const importButton = dom.modalCard.querySelector('#transferImport');
   const list = dom.modalCard.querySelector('#transferNoteList');
+  let externalPath = '';
+  let externalName = '';
 
   const load = async () => {
     const sourceId = dom.modalCard.querySelector('#transferSource').value;
     const password = dom.modalCard.querySelector('#transferPassword').value;
+    if (!externalPath && !sourceId) {
+      list.innerHTML = '<p class="setting-note">先选择一个来源文件夹。</p>';
+      importButton.disabled = true;
+      return;
+    }
     loadButton.disabled = true;
     importButton.disabled = true;
     list.innerHTML = '<p class="setting-note">正在读取...</p>';
     try {
-      const result = await call('listProfileNotes', { id: sourceId, password });
+      const result = externalPath
+        ? await call('listTransferFolder', { path: externalPath, password })
+        : await call('listProfileNotes', { id: sourceId, password });
       if (result.locked) {
         list.innerHTML = '<p class="setting-note">这个来源是私密文件夹，请填写密码后再读取。</p>';
         return;
@@ -2827,7 +2835,7 @@ async function openTransferDialog() {
         list.innerHTML = '<p class="setting-note">这个数据文件夹没有可导入的笔记。</p>';
         return;
       }
-      list.innerHTML = result.notes.map((note, index) => `
+      list.innerHTML = result.notes.map((note) => `
         <label class="transfer-note">
           <input type="checkbox" data-transfer-note="${escapeHtml(note.id)}">
           <span><strong>${escapeHtml(note.title || '无标题')}</strong>
@@ -2842,9 +2850,26 @@ async function openTransferDialog() {
   };
 
   loadButton.addEventListener('click', load);
-  dom.modalCard.querySelector('#transferSource').addEventListener('change', load);
-  // 只有一个来源时直接读取，避免用户点开弹窗后还要猜下一步。
-  setTimeout(load, 60);
+  dom.modalCard.querySelector('#transferSource').addEventListener('change', () => {
+    externalPath = '';
+    externalName = '';
+    dom.modalCard.querySelector('#transferFolderText').textContent = '没有其他数据文件夹？点「选择文件夹」直接选 notes.json 所在的目录。';
+    load();
+  });
+  dom.modalCard.querySelector('#transferBrowse').addEventListener('click', async () => {
+    try {
+      const picked = await call('chooseTransferFolder');
+      if (!picked) return;
+      externalPath = picked.path;
+      externalName = picked.name;
+      dom.modalCard.querySelector('#transferFolderText').textContent = '已选择：' + (externalName || externalPath);
+      await load();
+    } catch (error) {
+      toast('选择文件夹失败：' + error.message, 'error');
+    }
+  });
+  // 有登记的其他文件夹时自动读取；没有时等待用户点“选择文件夹”。
+  if (profiles.length) setTimeout(load, 60);
   importButton.addEventListener('click', async () => {
     const sourceId = dom.modalCard.querySelector('#transferSource').value;
     const password = dom.modalCard.querySelector('#transferPassword').value;
@@ -2857,7 +2882,9 @@ async function openTransferDialog() {
     importButton.disabled = true;
     try {
       await showProgress('正在导入笔记', '正在复制所选笔记及其附件，目标为私密文件夹时会重新加密…');
-      const result = await call('importProfileNotes', { sourceId, password, noteIds });
+      const result = externalPath
+        ? await call('importTransferFolder', { sourcePath: externalPath, password, noteIds })
+        : await call('importProfileNotes', { sourceId, password, noteIds });
       hideProgress();
       closeModal(false);
       await applyProfileData(result.data);
