@@ -39,9 +39,100 @@ public sealed class TranslationService
         return (provider ?? "mymemory").ToLowerInvariant() switch
         {
             "deepl" => await TranslateDeepLAsync(text, from, to, apiKey),
-            "microsoft" => await TranslateMicrosoftAsync(text, from, to, apiKey, region),
+            "microsoft" => await TranslateMicrosoftEdgeAsync(text, from, to),
+            "microsoft-official" => await TranslateMicrosoftAsync(text, from, to, apiKey, region),
+            "volcengine" => await TranslateVolcengineWebAsync(text, from, to),
             "offline" => await TranslateOfflineAsync(text, from, to, modelsDir),
             _ => await TranslateMyMemoryAsync(text, from, to),
+        };
+    }
+
+    private static async Task<string> TranslateMicrosoftEdgeAsync(string text, string from, string to)
+    {
+        var source = string.IsNullOrWhiteSpace(from) || from == "auto" ? "" : MicrosoftLanguage(from);
+        var target = MicrosoftLanguage(to);
+        var url = "https://edge.microsoft.com/translate/translatetext?from="
+                  + Uri.EscapeDataString(source)
+                  + "&to=" + Uri.EscapeDataString(target)
+                  + "&isEnterpriseClient=false";
+        using var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36");
+        request.Headers.TryAddWithoutValidation("Origin", "https://edge.microsoft.com");
+        request.Content = new StringContent(
+            JsonSerializer.Serialize(new[] { text }),
+            System.Text.Encoding.UTF8,
+            "application/json");
+        using var response = await Http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException("Microsoft Edge 翻译请求失败，请稍后重试。");
+        }
+        await using var stream = await response.Content.ReadAsStreamAsync();
+        using var document = await JsonDocument.ParseAsync(stream);
+        if (document.RootElement.GetArrayLength() == 0
+            || !document.RootElement[0].TryGetProperty("translations", out var translations)
+            || translations.GetArrayLength() == 0)
+        {
+            throw new InvalidOperationException("Microsoft Edge 翻译没有返回译文。");
+        }
+        return WebUtility.HtmlDecode(translations[0].GetProperty("text").GetString() ?? "").Trim();
+    }
+
+    private static async Task<string> TranslateVolcengineWebAsync(string text, string from, string to)
+    {
+        var source = string.IsNullOrWhiteSpace(from) || from == "auto" ? "auto" : VolcLanguage(from);
+        var target = VolcLanguage(to);
+        var body = JsonSerializer.Serialize(new
+        {
+            source_language = source,
+            target_language = target,
+            text,
+        });
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            "https://translate.volcengine.com/crx/translate/v1/");
+        request.Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+        using var response = await Http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException("火山翻译网页接口请求失败，请稍后重试。");
+        }
+        await using var stream = await response.Content.ReadAsStreamAsync();
+        using var document = await JsonDocument.ParseAsync(stream);
+        var root = document.RootElement;
+        if (root.TryGetProperty("base_resp", out var baseResp)
+            && baseResp.TryGetProperty("status_code", out var status)
+            && status.GetInt32() != 0)
+        {
+            throw new InvalidOperationException("火山翻译网页接口返回错误。");
+        }
+        if (!root.TryGetProperty("translation", out var translation)
+            || string.IsNullOrWhiteSpace(translation.GetString()))
+        {
+            throw new InvalidOperationException("火山翻译网页接口没有返回译文。");
+        }
+        return WebUtility.HtmlDecode(translation.GetString() ?? "").Trim();
+    }
+
+    private static string MicrosoftLanguage(string language)
+    {
+        return language.ToLowerInvariant() switch
+        {
+            "zh" or "zh-cn" or "zh-hans" => "zh-Hans",
+            "zh-tw" or "zh-hant" => "zh-Hant",
+            "auto" => "",
+            _ => language,
+        };
+    }
+
+    private static string VolcLanguage(string language)
+    {
+        return language.ToLowerInvariant() switch
+        {
+            "zh" or "zh-cn" or "zh-hans" => "zh",
+            "zh-tw" or "zh-hant" => "zh-Hant",
+            "auto" => "auto",
+            _ => language,
         };
     }
 
