@@ -42,6 +42,8 @@ public sealed class TranslationService
             "microsoft" => await TranslateMicrosoftEdgeAsync(text, from, to),
             "microsoft-official" => await TranslateMicrosoftAsync(text, from, to, apiKey, region),
             "volcengine" => await TranslateVolcengineWebAsync(text, from, to),
+            "yandex" => await TranslateYandexAsync(text, from, to),
+            "google" => await TranslateGoogleAsync(text, from, to, apiKey),
             "offline" => await TranslateOfflineAsync(text, from, to, modelsDir),
             _ => await TranslateMyMemoryAsync(text, from, to),
         };
@@ -114,6 +116,76 @@ public sealed class TranslationService
         return WebUtility.HtmlDecode(translation.GetString() ?? "").Trim();
     }
 
+    private static async Task<string> TranslateYandexAsync(string text, string from, string to)
+    {
+        var source = string.IsNullOrWhiteSpace(from) || from == "auto" ? "" : YandexLanguage(from);
+        var target = YandexLanguage(to);
+        var id = Guid.NewGuid().ToString("N") + "-0-0";
+        var url = "https://translate.yandex.net/api/v1/tr.json/translate?id="
+                  + id + "&srv=android&target_lang=" + Uri.EscapeDataString(target)
+                  + "&text=" + Uri.EscapeDataString(text);
+        if (!string.IsNullOrWhiteSpace(source))
+        {
+            url += "&source_lang=" + Uri.EscapeDataString(source);
+        }
+        using var request = new HttpRequestMessage(HttpMethod.Post, url);
+        using var response = await Http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException("Yandex 翻译请求失败，请稍后重试。");
+        }
+        await using var stream = await response.Content.ReadAsStreamAsync();
+        using var document = await JsonDocument.ParseAsync(stream);
+        var root = document.RootElement;
+        if (root.TryGetProperty("code", out var code) && code.GetInt32() != 200)
+        {
+            throw new InvalidOperationException("Yandex 翻译返回错误。");
+        }
+        if (!root.TryGetProperty("text", out var parts) || parts.GetArrayLength() == 0)
+        {
+            throw new InvalidOperationException("Yandex 翻译没有返回译文。");
+        }
+        return string.Concat(parts.EnumerateArray().Select(part => part.GetString()));
+    }
+
+    private static async Task<string> TranslateGoogleAsync(string text, string from, string to, string? apiKey)
+    {
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            throw new InvalidOperationException("Google 翻译需要 API Key，请先在翻译设置里填写。");
+        }
+        var target = MapLanguage(to);
+        var source = string.IsNullOrWhiteSpace(from) || from == "auto" ? null : MapLanguage(from);
+        var body = new Dictionary<string, object>
+        {
+            ["q"] = new[] { text },
+            ["target"] = target,
+            ["format"] = "text",
+        };
+        if (source != null) body["source"] = source;
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            "https://translation.googleapis.com/language/translate/v2?key=" + Uri.EscapeDataString(apiKey));
+        request.Content = new StringContent(
+            JsonSerializer.Serialize(body),
+            System.Text.Encoding.UTF8,
+            "application/json");
+        using var response = await Http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new InvalidOperationException("Google 翻译失败，请检查 API Key 或额度。");
+        }
+        await using var stream = await response.Content.ReadAsStreamAsync();
+        using var document = await JsonDocument.ParseAsync(stream);
+        if (!document.RootElement.TryGetProperty("data", out var data)
+            || !data.TryGetProperty("translations", out var translations)
+            || translations.GetArrayLength() == 0)
+        {
+            throw new InvalidOperationException("Google 翻译没有返回译文。");
+        }
+        return WebUtility.HtmlDecode(translations[0].GetProperty("translatedText").GetString() ?? "").Trim();
+    }
+
     private static string MicrosoftLanguage(string language)
     {
         return language.ToLowerInvariant() switch
@@ -121,6 +193,16 @@ public sealed class TranslationService
             "zh" or "zh-cn" or "zh-hans" => "zh-Hans",
             "zh-tw" or "zh-hant" => "zh-Hant",
             "auto" => "",
+            _ => language,
+        };
+    }
+
+    private static string YandexLanguage(string language)
+    {
+        return language.ToLowerInvariant() switch
+        {
+            "zh" or "zh-cn" or "zh-hans" => "zh",
+            "zh-tw" or "zh-hant" => "zh",
             _ => language,
         };
     }

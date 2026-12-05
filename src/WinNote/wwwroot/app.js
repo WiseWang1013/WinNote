@@ -442,7 +442,7 @@ function bindEvents() {
   dom.btnEmptyTrash.addEventListener('click', emptyTrash);
   dom.noteList.addEventListener('click', onNoteListClick);
   dom.btnDetach.addEventListener('click', detachCurrentNote);
-  dom.btnTranslate.addEventListener('click', openTranslateDialog);
+  dom.btnTranslate.addEventListener('click', () => openTranslateDialog());
   dom.noteList.addEventListener('dragstart', (event) => {
     const card = event.target.closest('.note-card');
     if (!card) return;
@@ -2242,6 +2242,7 @@ function openMorePopover(anchor) {
 /* ================= 2.0：文件夹 / 标签 / 锁 / 插入 / 本地智能 ================= */
 
 function showModal(html) {
+  dom.modalCard.classList.remove('translate-modal');
   dom.modalCard.innerHTML = html;
   dom.modalLayer.classList.remove('hidden');
 }
@@ -3410,71 +3411,127 @@ function openTranslateDialog(initialText = '', initialSource = '') {
     toast('先选择一条笔记', 'error');
     return;
   }
-  const sourceText = initialText || selectedText() || state.currentNote.text || '';
+  if (typeof initialText !== 'string') initialText = '';
   const preference = state.settings.translation || {};
+  const noteText = state.currentNote.text || '';
   const preferredSource = preference.source && preference.source !== 'auto'
     ? preference.source
-    : (/[\u4e00-\u9fff]/.test(sourceText) ? 'zh-CN' : 'en');
+    : (/[\u4e00-\u9fff]/.test(initialText || noteText) ? 'zh-CN' : 'en');
   const source = initialSource || preferredSource;
-  const target = preference.target || (source === 'zh-CN' ? 'en' : 'zh-CN');
+  let target = preference.target || (source === 'zh-CN' ? 'en' : 'zh-CN');
+  if (target === source) target = source === 'zh-CN' ? 'en' : 'zh-CN';
   const options = (selected) => TRANSLATE_LANGUAGES
     .map(([id, name]) => `<option value="${id}" ${id === selected ? 'selected' : ''}>${name}</option>`)
     .join('');
 
-  showModal(`
-    <h3>翻译</h3>
-    <p>默认使用 MyMemory 免费在线接口，不需要 API Key；免费接口有频率限制。</p>
-    <div class="field-stack">
-      <label for="translateSource">原文</label>
-      <textarea id="translateSource" class="translate-source" spellcheck="false"></textarea>
-    </div>
-    <div class="translate-language-row">
-      <label>从 <select id="translateFrom">${options(source)}</select></label>
-      <label>到 <select id="translateTo">${options(target)}</select></label>
-    </div>
-    <div class="translate-result hidden" id="translateResult"></div>
-    <div class="modal-actions" style="justify-content:space-between">
-      <button class="btn ghost" type="button" id="translateRun">开始翻译</button>
-      <span style="display:flex;gap:8px">
-        <button class="btn ghost" type="button" data-translate-cancel>取消</button>
-        <button class="btn ghost" type="button" id="translateReplace" disabled>替换正文</button>
-        <button class="btn ghost" type="button" id="translateInsert" disabled>插入注释</button>
-        <button class="btn primary" type="button" id="translateNew" disabled>新建笔记</button>
-      </span>
-    </div>`);
+  const blocks = collectTranslationBlocks();
+  if (!blocks.length) {
+    toast('这条笔记没有可翻译的内容', 'error');
+    return;
+  }
 
-  const sourceInput = dom.modalCard.querySelector('#translateSource');
-  const resultBox = dom.modalCard.querySelector('#translateResult');
+  showModal(`
+    <div class="translate-dialog">
+      <h3>翻译笔记</h3>
+      <p>勾选要翻译的段落；图片会先 OCR 再翻译。可以不选文字，直接全选。</p>
+      <div class="translate-toolbar">
+        <button class="mini-btn" type="button" id="translateSelectAll">全选</button>
+        <button class="mini-btn" type="button" id="translateSelectNone">清空</button>
+        <span>已选 <b id="translateCount">0</b> 段</span>
+      </div>
+      <div class="translate-blocks" id="translateBlocks">
+        ${blocks.map((block, index) => `
+          <label class="translate-block" data-block-index="${index}">
+            <input type="checkbox" data-translate-block="${index}" ${block.selected ? 'checked' : ''}>
+            <span class="translate-block-body">
+              <span class="translate-block-kind">${block.type === 'image' ? '图片' : block.type === 'title' ? '标题' : '文字'}</span>
+              ${block.type === 'image'
+                ? `<img class="translate-thumb" src="${escapeHtml(block.previewUrl)}" alt=""><span>${escapeHtml(block.text || '图片文字')}</span>`
+                : `<span>${escapeHtml(block.text.slice(0, 180))}${block.text.length > 180 ? '…' : ''}</span>`}
+            </span>
+          </label>`).join('')}
+      </div>
+      <div class="translate-language-row">
+        <label>从 <select id="translateFrom">${options(source)}</select></label>
+        <label>到 <select id="translateTo">${options(target)}</select></label>
+      </div>
+      <div class="translate-result hidden" id="translateResult"></div>
+      <div class="translate-actions">
+        <button class="btn primary" type="button" id="translateRun">翻译所选</button>
+        <button class="btn ghost" type="button" data-translate-cancel>取消</button>
+        <button class="btn ghost" type="button" id="translateInsert" disabled>插入译文</button>
+        <button class="btn ghost" type="button" id="translateReplace" disabled>替换选中</button>
+        <button class="btn ghost" type="button" id="translateNew" disabled>新建笔记</button>
+      </div>
+    </div>`);
+  dom.modalCard.classList.add('translate-modal');
+
   const fromSelect = dom.modalCard.querySelector('#translateFrom');
   const toSelect = dom.modalCard.querySelector('#translateTo');
+  const resultBox = dom.modalCard.querySelector('#translateResult');
+  const countLabel = dom.modalCard.querySelector('#translateCount');
   const insertButton = dom.modalCard.querySelector('#translateInsert');
-  const newButton = dom.modalCard.querySelector('#translateNew');
   const replaceButton = dom.modalCard.querySelector('#translateReplace');
-  sourceInput.value = sourceText;
-  let translated = '';
+  const newButton = dom.modalCard.querySelector('#translateNew');
+  let results = [];
 
+  const selectedBlocks = () => blocks.filter((_, index) => dom.modalCard.querySelector(`[data-translate-block="${index}"]`)?.checked);
+  const updateCount = () => {
+    countLabel.textContent = String(selectedBlocks().length);
+  };
+  dom.modalCard.querySelector('#translateSelectAll').addEventListener('click', () => {
+    dom.modalCard.querySelectorAll('[data-translate-block]').forEach((input) => { input.checked = true; });
+    updateCount();
+  });
+  dom.modalCard.querySelector('#translateSelectNone').addEventListener('click', () => {
+    dom.modalCard.querySelectorAll('[data-translate-block]').forEach((input) => { input.checked = false; });
+    updateCount();
+  });
+  dom.modalCard.querySelector('#translateBlocks').addEventListener('change', updateCount);
+  updateCount();
   dom.modalCard.querySelector('[data-translate-cancel]').addEventListener('click', () => closeModal(false));
+
   dom.modalCard.querySelector('#translateRun').addEventListener('click', async () => {
-    const text = sourceInput.value.trim();
-    if (!text) {
-      toast('先输入要翻译的文字', 'error');
+    const selected = selectedBlocks();
+    if (!selected.length) {
+      toast('先勾选要翻译的段落', 'error');
       return;
     }
-    await showProgress('正在翻译', '正在请求在线翻译服务…');
+    await showProgress('正在翻译笔记', '正在逐段处理文字和图片…');
+    results = [];
     try {
-      const result = await call('translateText', {
-        text,
-        from: fromSelect.value,
-        to: toSelect.value,
-      });
-      translated = result?.text || '';
-      if (!translated) throw new Error('没有返回译文');
-      resultBox.textContent = translated;
+      for (let index = 0; index < selected.length; index++) {
+        const block = selected[index];
+        updateProgress(`正在处理 ${index + 1}/${selected.length}：${block.type === 'image' ? '图片 OCR' : '翻译文字'}`);
+        let sourceText = block.text;
+        if (block.type === 'image') {
+          const ocr = await call('ocr', { file: block.file });
+          sourceText = (ocr?.text || '').trim();
+          if (!sourceText) {
+            results.push({ ...block, translated: '', error: '图片没有识别到文字' });
+            continue;
+          }
+        }
+        const result = await call('translateText', {
+          text: sourceText,
+          from: fromSelect.value,
+          to: toSelect.value,
+        });
+        results.push({ ...block, sourceText, translated: (result?.text || '').trim() });
+      }
+      const failed = results.filter((item) => !item.translated);
+      resultBox.innerHTML = results.map((item) => `
+        <div class="translate-result-row">
+          <div class="translate-result-source">${escapeHtml(item.sourceText || item.text || '')}</div>
+          <div class="translate-result-text">${item.translated ? escapeHtml(item.translated) : `失败：${escapeHtml(item.error || '没有译文')}`}</div>
+        </div>`).join('');
       resultBox.classList.remove('hidden');
-      insertButton.disabled = false;
-      newButton.disabled = false;
-      replaceButton.disabled = false;
+      const usable = results.some((item) => item.translated);
+      insertButton.disabled = !usable;
+      replaceButton.disabled = !usable;
+      newButton.disabled = !usable;
       hideProgress();
+      if (failed.length) toast(`有 ${failed.length} 段没有翻译成功`, 'error');
     } catch (error) {
       hideProgress(true);
       toast('翻译失败：' + error.message, 'error');
@@ -3482,50 +3539,106 @@ function openTranslateDialog(initialText = '', initialSource = '') {
   });
 
   insertButton.addEventListener('click', () => {
-    if (!translated) return;
-    dom.body.insertAdjacentHTML(
-      'beforeend',
-      `<blockquote class="translation-annotation"><div class="translation-source">${escapeHtml(sourceInput.value)}</div><div class="translation-result">${escapeHtml(translated)}</div></blockquote>`
-    );
+    const usable = results.filter((item) => item.translated);
+    if (!usable.length) return;
+    for (const item of usable) {
+      if (item.type === 'title') {
+        state.currentNote.title = item.translated;
+        dom.titleInput.value = item.translated;
+        continue;
+      }
+      const annotation = document.createElement('blockquote');
+      annotation.className = 'translation-annotation';
+      annotation.innerHTML = `<div class="translation-source">${escapeHtml(item.sourceText)}</div><div class="translation-result">${escapeHtml(item.translated)}</div>`;
+      item.node?.after(annotation);
+    }
     afterBodyEdit();
     closeModal(false);
     toast('翻译已插入笔记');
   });
 
   replaceButton.addEventListener('click', async () => {
-    if (!translated) return;
+    const usable = results.filter((item) => item.translated);
+    if (!usable.length) return;
     const confirmation = await promptFields({
-      title: '替换整篇笔记正文？',
-      message: '翻译结果会替换当前笔记的正文；原标题、标签、颜色和图片不会改变。',
+      title: '替换选中的段落？',
+      message: '文字段落会被替换为译文；图片会保留原图，并在后面插入图片文字译文。',
       fields: [],
       okText: '替换',
     });
     if (!confirmation) return;
-    const html = translated
-      .split(/\r?\n/)
-      .map((line) => `<div>${escapeHtml(line) || '<br>'}</div>`)
-      .join('');
-    state.currentNote.html = html;
-    state.currentNote.text = translated;
-    dom.body.innerHTML = html;
+    for (const item of usable) {
+      if (item.type === 'title') {
+        state.currentNote.title = item.translated;
+        dom.titleInput.value = item.translated;
+      } else if (item.node) {
+        if (item.type === 'image') {
+          const annotation = document.createElement('blockquote');
+          annotation.className = 'translation-annotation';
+          annotation.textContent = item.translated;
+          item.node.after(annotation);
+        } else {
+          const replacement = document.createElement('div');
+          replacement.textContent = item.translated;
+          item.node.replaceWith(replacement);
+        }
+      }
+    }
     afterBodyEdit();
     closeModal(false);
-    toast('已替换为翻译正文');
+    toast('已替换选中的段落');
   });
 
   newButton.addEventListener('click', async () => {
-    if (!translated) return;
+    const usable = results.filter((item) => item.translated);
+    if (!usable.length) return;
     closeModal(false);
     const sourceTitle = (state.currentNote?.title || '').trim();
     await newNote();
     state.currentNote.title = sourceTitle ? `翻译：${sourceTitle}` : '翻译笔记';
-    state.currentNote.html = `<div>${escapeHtml(translated)}</div>`;
-    state.currentNote.text = translated;
+    state.currentNote.html = usable
+      .filter((item) => item.type !== 'title')
+      .map((item) => `<div>${escapeHtml(item.translated)}</div>`)
+      .join('');
+    state.currentNote.text = usable.map((item) => item.translated).join('\n');
     dom.titleInput.value = state.currentNote.title;
     dom.body.innerHTML = state.currentNote.html;
     scheduleSave();
     toast('已新建翻译笔记');
   });
+}
+
+function collectTranslationBlocks() {
+  const blocks = [];
+  const title = (state.currentNote?.title || '').trim();
+  if (title) {
+    blocks.push({ type: 'title', text: title, node: null, selected: true });
+  }
+  const children = Array.from(dom.body?.childNodes || []);
+  for (const node of children) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const text = node.textContent.trim();
+      if (text) blocks.push({ type: 'text', text, node, selected: true });
+      continue;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) continue;
+    const image = node.matches('figure') ? node.querySelector('img') : node.querySelector('img');
+    if (image) {
+      const file = node.dataset?.file || (image.getAttribute('src') || '').split('/').pop() || '';
+      blocks.push({
+        type: 'image',
+        text: image.getAttribute('alt') || file,
+        file,
+        previewUrl: image.getAttribute('src') || '',
+        node,
+        selected: true,
+      });
+      continue;
+    }
+    const text = node.innerText.trim();
+    if (text) blocks.push({ type: 'text', text, node, selected: true });
+  }
+  return blocks;
 }
 
 async function runImageTranslation() {
@@ -4904,6 +5017,7 @@ function confirmDialog(title, message, okText = '确定', danger = false) {
 }
 
 function closeModal(result) {
+  dom.modalCard.classList.remove('translate-modal');
   dom.modalLayer.classList.add('hidden');
   dom.modalCard.innerHTML = '';
   const resolve = state.modalResolve;

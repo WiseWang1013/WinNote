@@ -428,6 +428,8 @@
                 <option value="mymemory">MyMemory（免费，无需 Key）</option>
                 <option value="microsoft">Microsoft Edge 网页（免费，无需 Key）</option>
                 <option value="volcengine">火山翻译网页（免费，无需 Key）</option>
+                <option value="yandex">Yandex 网页（免费，无需 Key）</option>
+                <option value="google">Google Cloud（需要 API Key）</option>
                 <option value="deepl">DeepL（需要 API Key）</option>
                 <option value="offline">离线模型（WinNote-Models）</option>
               </select>
@@ -464,8 +466,8 @@
               <input id="translationRegion" type="text" autocomplete="off" spellcheck="false" placeholder="例如 eastasia">
             </label>
           </div>
-          <p class="setting-note">MyMemory、Microsoft Edge 网页、火山翻译网页都免 Key；网页接口不是正式云 API，可能限流或变动。DeepL 需要自己申请 Key。</p>
-          <p class="setting-note">申请入口：<a href="https://mymemory.translated.net/" target="_blank" rel="noreferrer">MyMemory</a> · <a href="https://www.deepl.com/pro-api" target="_blank" rel="noreferrer">DeepL API</a> · <a href="https://www.volcengine.com/product/machine-translation" target="_blank" rel="noreferrer">火山翻译</a></p>
+          <p class="setting-note">MyMemory、Microsoft Edge 网页、火山翻译网页、Yandex 网页都免 Key；网页接口不是正式云 API，可能限流或变动。Google Cloud / DeepL 需要自己申请 Key。</p>
+          <p class="setting-note">申请入口：<a href="https://mymemory.translated.net/" target="_blank" rel="noreferrer">MyMemory</a> · <a href="https://translate.yandex.com/" target="_blank" rel="noreferrer">Yandex</a> · <a href="https://www.deepl.com/pro-api" target="_blank" rel="noreferrer">DeepL API</a> · <a href="https://www.volcengine.com/product/machine-translation" target="_blank" rel="noreferrer">火山翻译</a> · <a href="https://cloud.google.com/translate" target="_blank" rel="noreferrer">Google Cloud</a></p>
           <div class="setting-actions">
             <button class="btn primary" id="btnSaveTranslation" type="button">保存翻译设置</button>
             <button class="btn ghost" id="btnOpenModels" type="button">打开模型目录</button>
