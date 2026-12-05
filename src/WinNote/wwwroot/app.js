@@ -3437,6 +3437,7 @@ function openTranslateDialog(initialText = '', initialSource = '') {
       <button class="btn ghost" type="button" id="translateRun">开始翻译</button>
       <span style="display:flex;gap:8px">
         <button class="btn ghost" type="button" data-translate-cancel>取消</button>
+        <button class="btn ghost" type="button" id="translateReplace" disabled>替换正文</button>
         <button class="btn ghost" type="button" id="translateInsert" disabled>插入注释</button>
         <button class="btn primary" type="button" id="translateNew" disabled>新建笔记</button>
       </span>
@@ -3448,6 +3449,7 @@ function openTranslateDialog(initialText = '', initialSource = '') {
   const toSelect = dom.modalCard.querySelector('#translateTo');
   const insertButton = dom.modalCard.querySelector('#translateInsert');
   const newButton = dom.modalCard.querySelector('#translateNew');
+  const replaceButton = dom.modalCard.querySelector('#translateReplace');
   sourceInput.value = sourceText;
   let translated = '';
 
@@ -3471,6 +3473,7 @@ function openTranslateDialog(initialText = '', initialSource = '') {
       resultBox.classList.remove('hidden');
       insertButton.disabled = false;
       newButton.disabled = false;
+      replaceButton.disabled = false;
       hideProgress();
     } catch (error) {
       hideProgress(true);
@@ -3487,6 +3490,27 @@ function openTranslateDialog(initialText = '', initialSource = '') {
     afterBodyEdit();
     closeModal(false);
     toast('翻译已插入笔记');
+  });
+
+  replaceButton.addEventListener('click', async () => {
+    if (!translated) return;
+    const confirmation = await promptFields({
+      title: '替换整篇笔记正文？',
+      message: '翻译结果会替换当前笔记的正文；原标题、标签、颜色和图片不会改变。',
+      fields: [],
+      okText: '替换',
+    });
+    if (!confirmation) return;
+    const html = translated
+      .split(/\r?\n/)
+      .map((line) => `<div>${escapeHtml(line) || '<br>'}</div>`)
+      .join('');
+    state.currentNote.html = html;
+    state.currentNote.text = translated;
+    dom.body.innerHTML = html;
+    afterBodyEdit();
+    closeModal(false);
+    toast('已替换为翻译正文');
   });
 
   newButton.addEventListener('click', async () => {
