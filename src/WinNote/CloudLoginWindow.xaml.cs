@@ -15,6 +15,9 @@ public sealed class CloudLoginResult
 
 public partial class CloudLoginWindow : Window
 {
+    private static Task<CoreWebView2Environment>? _environmentTask;
+    private static readonly object EnvironmentLock = new();
+
     private readonly CloudProvider _provider;
 
     public CloudLoginResult? Result { get; private set; }
@@ -28,6 +31,7 @@ public partial class CloudLoginWindow : Window
         ProviderHint.Text = "登录成功后点「完成登录」，凭据只保存在本机，不会上传。";
         ShowInTaskbar = true;
         Loaded += OnLoaded;
+        Closed += (_, _) => Log("closed");
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -36,23 +40,8 @@ public partial class CloudLoginWindow : Window
         {
             Log("loaded");
             Activate();
-            var dataDir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "WinNote", "LoginBrowser");
-            Directory.CreateDirectory(dataDir);
-            var options = new CoreWebView2EnvironmentOptions
-            {
-                // 覆盖进程级 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS，避免登录用的
-                // 浏览器去抢主窗口的远程调试端口。
-                AdditionalBrowserArguments = "--no-first-run",
-            };
-            if (string.Equals(
-                    Environment.GetEnvironmentVariable("WINNOTE_LOGIN_DEBUG"), "1",
-                    StringComparison.Ordinal))
-            {
-                options.AdditionalBrowserArguments = "--no-first-run --remote-debugging-port=9232";
-            }
-            var environment = await CoreWebView2Environment.CreateAsync(null, dataDir, options);
+            Status.Text = "正在启动内置浏览器…";
+            var environment = await GetEnvironmentAsync();
             Log("env ready");
             await Browser.EnsureCoreWebView2Async(environment);
             Log("core ready");
@@ -74,6 +63,32 @@ public partial class CloudLoginWindow : Window
         {
             Log("error " + ex);
             Status.Text = "内置浏览器启动失败：" + ex.Message;
+        }
+    }
+
+    private static Task<CoreWebView2Environment> GetEnvironmentAsync()
+    {
+        lock (EnvironmentLock)
+        {
+            if (_environmentTask is null || _environmentTask.IsFaulted)
+            {
+                var dataDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "WinNote", "LoginBrowser");
+                Directory.CreateDirectory(dataDir);
+                var options = new CoreWebView2EnvironmentOptions
+                {
+                    AdditionalBrowserArguments = "--no-first-run",
+                };
+                if (string.Equals(
+                        Environment.GetEnvironmentVariable("WINNOTE_LOGIN_DEBUG"), "1",
+                        StringComparison.Ordinal))
+                {
+                    options.AdditionalBrowserArguments = "--no-first-run --remote-debugging-port=9232";
+                }
+                _environmentTask = CoreWebView2Environment.CreateAsync(null, dataDir, options);
+            }
+            return _environmentTask;
         }
     }
 
