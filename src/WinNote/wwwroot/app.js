@@ -887,6 +887,7 @@ function openAddCloudDialog() {
     <div class="sync-sheet-foot"><button class="btn ghost" id="pickerClose" type="button">取消</button></div>
   </div>`;
   showModal(html);
+  dom.modalCard.classList.add('sync-modal');
   document.getElementById('pickerClose').addEventListener('click', () => closeModal());
   document.querySelectorAll('[data-manual]').forEach((btn) => {
     btn.addEventListener('click', () => openManualForm(btn.dataset.manual));
@@ -926,6 +927,7 @@ function openManualForm(kind) {
     </div>
   </div>`;
   showModal(html);
+  dom.modalCard.classList.add('sync-modal');
   document.getElementById('manualClose').addEventListener('click', () => closeModal());
   document.getElementById('manualSave').addEventListener('click', async () => {
     const remote = document.getElementById('manualRemote').value.trim();
@@ -988,6 +990,7 @@ function openSyncSheet() {
     </div>
   </div>`;
   showModal(html);
+  dom.modalCard.classList.add('sync-modal');
   document.querySelectorAll('[data-sheet-push]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const id = btn.dataset.sheetPush;
@@ -2551,7 +2554,7 @@ function openMorePopover(anchor) {
 /* ================= 2.0：文件夹 / 标签 / 锁 / 插入 / 本地智能 ================= */
 
 function showModal(html) {
-  dom.modalCard.classList.remove('translate-modal');
+  dom.modalCard.classList.remove('translate-modal', 'sync-modal');
   dom.modalCard.innerHTML = html;
   dom.modalLayer.classList.remove('hidden');
 }
@@ -5360,7 +5363,7 @@ function confirmDialog(title, message, okText = '确定', danger = false) {
 }
 
 function closeModal(result) {
-  dom.modalCard.classList.remove('translate-modal');
+  dom.modalCard.classList.remove('translate-modal', 'sync-modal');
   dom.modalLayer.classList.add('hidden');
   dom.modalCard.innerHTML = '';
   const resolve = state.modalResolve;

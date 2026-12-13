@@ -143,13 +143,9 @@ closeButton.addEventListener('click', async () => {
   }
 });
 
-document.getElementById('detachedSync')?.addEventListener('click', async () => {
-  await save();
-  try {
-    await call('openSync');
-  } catch {
-    // 主窗口不在时忽略
-  }
+document.getElementById('detachedSync')?.addEventListener('click', () => {
+  save().catch(() => {});
+  call('openSync').catch(() => {});
 });
 
 window.addEventListener('keydown', (event) => {

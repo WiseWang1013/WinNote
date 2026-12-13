@@ -3652,3 +3652,15 @@ body[data-style="glass"] .settings-page {
 .cloud-guide-item p { margin: 4px 0; color: var(--muted, #6B7280); }
 .cloud-guide-item ul, .cloud-guide-item ol { margin: 6px 0 0; padding-left: 20px; color: var(--muted, #6B7280); }
 .cloud-guide-item code { background: var(--panel, #fff); border: 1px solid var(--line, #E5E7EC); border-radius: 5px; padding: 1px 5px; font-size: 12px; }
+
+/* 同步面板用宽一点的弹窗，避免内容被 384px 卡片截断 */
+.modal-card.sync-modal { width: min(680px, 92vw) !important; max-width: min(680px, 92vw); padding: 20px 22px !important; }
+.sync-sheet { min-width: 0; }
+.sync-sheet .cloud-picker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* 防止添加网盘弹窗里的长名字/长说明溢出 */
+.cloud-picker-item { flex-wrap: wrap; row-gap: 2px; min-width: 0; }
+.cloud-picker-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cloud-picker-item small { flex-basis: 100%; margin-left: 0; padding-left: 24px; }
+.sync-sheet-meta { min-width: 0; }
+.sync-sheet-meta small { overflow-wrap: anywhere; }
