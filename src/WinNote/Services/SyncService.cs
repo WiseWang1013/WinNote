@@ -35,6 +35,7 @@ public sealed class SyncService
     {
         _root = AppContext.BaseDirectory;
         Directory.CreateDirectory(Path.Combine(_root, "sync", "credentials"));
+        Directory.CreateDirectory(Path.Combine(_root, "sync", "accounts"));
         Directory.CreateDirectory(Path.Combine(_root, "sync", "staging"));
         Directory.CreateDirectory(Path.Combine(_root, "sync", "backup"));
     }
@@ -104,6 +105,7 @@ public sealed class SyncService
         {
             Id = "a_" + Guid.NewGuid().ToString("N")[..10],
             Provider = provider.Id,
+            Kind = "cloud",
             DisplayName = provider.Name,
             Bound = true,
             CreatedAt = DateTimeOffset.Now.ToString("o"),
@@ -120,6 +122,80 @@ public sealed class SyncService
         });
         SaveAccountSecret(account.Id, secret);
         return account;
+    }
+
+    public SyncAccount AddManualAccount(
+        string kind, string backend, string remote, string username, string password)
+    {
+        var document = LoadConfig();
+        var account = new SyncAccount
+        {
+            Id = "a_" + Guid.NewGuid().ToString("N")[..10],
+            Provider = kind,
+            Kind = kind,
+            DisplayName = kind == "folder" ? "同步文件夹" : "WebDAV",
+            Backend = backend,
+            Remote = remote,
+            Username = username,
+            Bound = true,
+            CreatedAt = DateTimeOffset.Now.ToString("o"),
+        };
+        document.Accounts.Add(account);
+        SaveConfig(document);
+        SaveAccountSecret(account.Id, JsonSerializer.Serialize(new { password }));
+        return account;
+    }
+
+    public string LoadAccountPassword(string id)
+    {
+        var raw = LoadAccountSecret(id);
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return "";
+        }
+        try
+        {
+            using var document = JsonDocument.Parse(raw);
+            return document.RootElement.TryGetProperty("password", out var value)
+                ? value.GetString() ?? ""
+                : "";
+        }
+        catch
+        {
+            return "";
+        }
+    }
+
+    public Task<SyncRunResult> PushAccountAsync(
+        SyncAccount account, string dataDir, string password, CancellationToken cancellationToken)
+    {
+        var request = new
+        {
+            id = NextId(),
+            cmd = "push",
+            backend = account.Backend,
+            remote = account.Remote,
+            username = account.Username,
+            password,
+            local = dataDir,
+        };
+        return RunAsync(request, null, cancellationToken);
+    }
+
+    public Task<SyncRunResult> PullAccountAsync(
+        SyncAccount account, string stagingDir, string password, CancellationToken cancellationToken)
+    {
+        var request = new
+        {
+            id = NextId(),
+            cmd = "pull",
+            backend = account.Backend,
+            remote = account.Remote,
+            username = account.Username,
+            password,
+            staging = stagingDir,
+        };
+        return RunAsync(request, null, cancellationToken);
     }
 
     public void RemoveAccount(string id)

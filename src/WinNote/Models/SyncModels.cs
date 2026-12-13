@@ -14,7 +14,9 @@ public sealed class SyncAccount
 {
     public string Id { get; set; } = "";
     public string Provider { get; set; } = "";
+    public string Kind { get; set; } = "cloud";
     public string DisplayName { get; set; } = "";
+    public string Backend { get; set; } = "webdav";
     public string Remote { get; set; } = "";
     public string Username { get; set; } = "";
     public bool Bound { get; set; }

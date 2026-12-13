@@ -95,6 +95,10 @@ public partial class DetachedNoteWindow : Window
                     _owner.ReturnFromDetached(_noteId, this);
                     Reply(message.Id, true, null, null);
                     break;
+                case "openSync":
+                    _owner.OpenSyncSheetFromDetached();
+                    Reply(message.Id, true, null, null);
+                    break;
                 case "closeDetached":
                     Close();
                     break;

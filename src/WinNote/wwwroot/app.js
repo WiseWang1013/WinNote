@@ -828,12 +828,16 @@ function renderCloudAccounts() {
   }
   const providers = sync.providers || [];
   dom.cloudAccountGrid.innerHTML = list.map((account) => {
+    const isFolder = account.kind === 'folder';
+    const isWebdav = account.kind === 'webdav';
     const provider = providers.find((p) => p.id === account.provider) || { name: account.provider, accent: '#2F6BFF' };
+    const name = isFolder ? '同步文件夹' : isWebdav ? 'WebDAV' : provider.name;
+    const accent = isFolder ? '#6B7280' : isWebdav ? '#0A59F7' : provider.accent;
     const created = (account.createdAt || '').slice(0, 10);
-    const initial = (provider.name || '网').slice(0, 1);
+    const initial = (name || '网').slice(0, 1);
     return `<div class="cloud-account-card">
-      <span class="cloud-account-logo" style="background:${provider.accent}">${escapeHtml(initial)}</span>
-      <div class="cloud-account-meta"><strong>${escapeHtml(provider.name)}</strong><small>已绑定${created ? ' · ' + created : ''}</small></div>
+      <span class="cloud-account-logo" style="background:${accent}">${escapeHtml(initial)}</span>
+      <div class="cloud-account-meta"><strong>${escapeHtml(name)}</strong><small>已绑定${created ? ' · ' + created : ''}</small></div>
       <div class="cloud-account-actions">
         <button class="btn ghost" type="button" data-account-sync="${account.id}">同步</button>
         <button class="btn ghost" type="button" data-account-remove="${account.id}">解绑</button>
@@ -868,11 +872,25 @@ function openAddCloudDialog() {
         <span class="cloud-dot" style="background:${provider.accent}"></span>
         <span class="cloud-picker-name">${escapeHtml(provider.name)}</span>
         <small>${escapeHtml(provider.note || '网页登录')}</small>
-      </button>`).join('')}</div>
+      </button>`).join('')}
+      <button class="cloud-picker-item" type="button" data-manual="webdav">
+        <span class="cloud-dot" style="background:#0A59F7"></span>
+        <span class="cloud-picker-name">WebDAV / 坚果云</span>
+        <small>手动填地址</small>
+      </button>
+      <button class="cloud-picker-item" type="button" data-manual="folder">
+        <span class="cloud-dot" style="background:#6B7280"></span>
+        <span class="cloud-picker-name">同步文件夹</span>
+        <small>本机目录</small>
+      </button>
+    </div>
     <div class="sync-sheet-foot"><button class="btn ghost" id="pickerClose" type="button">取消</button></div>
   </div>`;
   showModal(html);
   document.getElementById('pickerClose').addEventListener('click', () => closeModal());
+  document.querySelectorAll('[data-manual]').forEach((btn) => {
+    btn.addEventListener('click', () => openManualForm(btn.dataset.manual));
+  });
   document.querySelectorAll('[data-provider]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const provider = btn.dataset.provider;
@@ -890,17 +908,65 @@ function openAddCloudDialog() {
   });
 }
 
+function openManualForm(kind) {
+  const isFolder = kind === 'folder';
+  const html = `<div class="cloud-picker">
+    <h3>${isFolder ? '添加同步文件夹' : '添加 WebDAV'}</h3>
+    <p class="cloud-picker-sub">${isFolder ? '填一个本机文件夹路径，上传时镜像到它。' : '坚果云：账户信息 → 安全选项 → 第三方应用管理，添加应用后拿应用密码。'}</p>
+    <div class="translation-settings-grid">
+      <label>${isFolder ? '文件夹路径' : '远端地址'}
+        <input id="manualRemote" type="text" autocomplete="off" spellcheck="false" placeholder="${isFolder ? 'D:\\WinNoteSync' : 'https://dav.jianguoyun.com/dav/WinNote'}">
+      </label>
+      ${isFolder ? '' : `<label>用户名<input id="manualUser" type="text" autocomplete="off" spellcheck="false"></label>
+      <label>密码<input id="manualPass" type="password" autocomplete="off" spellcheck="false"></label>`}
+    </div>
+    <div class="sync-sheet-foot">
+      <button class="btn ghost" id="manualClose" type="button">取消</button>
+      <button class="btn primary" id="manualSave" type="button">保存</button>
+    </div>
+  </div>`;
+  showModal(html);
+  document.getElementById('manualClose').addEventListener('click', () => closeModal());
+  document.getElementById('manualSave').addEventListener('click', async () => {
+    const remote = document.getElementById('manualRemote').value.trim();
+    const username = isFolder ? '' : document.getElementById('manualUser').value.trim();
+    const password = isFolder ? '' : document.getElementById('manualPass').value;
+    if (!remote) {
+      toast('先填地址', 'error');
+      return;
+    }
+    try {
+      const result = await call('syncAddManualAccount', { kind, remote, username, password });
+      state.settings.sync.accounts = result.accounts || [];
+      renderCloudAccounts();
+      closeModal();
+      toast(isFolder ? '同步文件夹已添加' : 'WebDAV 已添加');
+    } catch (error) {
+      toast('添加失败：' + error.message, 'error');
+    }
+  });
+}
+
 function openSyncSheet() {
   const sync = state.settings.sync || {};
   const accounts = sync.accounts || [];
   const providers = sync.providers || [];
   const rows = accounts.length
     ? accounts.map((account) => {
+        const isFolder = account.kind === 'folder';
+        const isWebdav = account.kind === 'webdav';
         const provider = providers.find((p) => p.id === account.provider) || { name: account.provider, accent: '#2F6BFF' };
+        const name = isFolder ? '同步文件夹' : isWebdav ? 'WebDAV' : provider.name;
+        const accent = isFolder ? '#6B7280' : isWebdav ? '#0A59F7' : provider.accent;
+        const detail = isFolder || isWebdav ? (account.remote || '') : '已绑定';
+        const actions = (isFolder || isWebdav)
+          ? `<button class="btn ghost" type="button" data-sheet-push="${account.id}">上传</button>
+             <button class="btn ghost" type="button" data-sheet-pull="${account.id}">下载</button>`
+          : '<span class="sync-sheet-pending">上传适配器接入中</span>';
         return `<div class="sync-sheet-row">
-          <span class="cloud-dot" style="background:${provider.accent}"></span>
-          <div class="sync-sheet-meta"><strong>${escapeHtml(provider.name)}</strong><small>已绑定</small></div>
-          <span class="sync-sheet-pending">上传适配器接入中</span>
+          <span class="cloud-dot" style="background:${accent}"></span>
+          <div class="sync-sheet-meta"><strong>${escapeHtml(name)}</strong><small>${escapeHtml(detail)}</small></div>
+          ${actions}
         </div>`;
       }).join('')
     : '<div class="sync-sheet-empty">还没有绑定网盘</div>';
@@ -922,6 +988,33 @@ function openSyncSheet() {
     </div>
   </div>`;
   showModal(html);
+  document.querySelectorAll('[data-sheet-push]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.sheetPush;
+      if (!window.confirm('上传会用本地覆盖这个网盘。继续？')) return;
+      closeModal();
+      try {
+        const result = await call('syncPushAccount', { id }, 600000);
+        toast(`上传完成：${result.uploaded} 个文件，删除 ${result.deleted}，跳过 ${result.skipped}`);
+      } catch (error) {
+        toast('上传失败：' + error.message, 'error');
+      }
+    });
+  });
+  document.querySelectorAll('[data-sheet-pull]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.sheetPull;
+      if (!window.confirm('下载会用云端覆盖本地，本地未上传的修改会丢失。继续？')) return;
+      closeModal();
+      try {
+        const result = await call('syncPullAccount', { id }, 600000);
+        toast(`下载完成：${result.downloaded} 个文件，覆盖 ${result.copied}`);
+        if (result.reload) window.location.reload();
+      } catch (error) {
+        toast('下载失败：' + error.message, 'error');
+      }
+    });
+  });
   document.getElementById('sheetClose').addEventListener('click', () => closeModal());
   document.getElementById('sheetManage').addEventListener('click', () => {
     closeModal();
@@ -4513,6 +4606,11 @@ function insertVoiceText(text) {
 function handleNativeEvent(name, data) {
   if (name === 'quickNote') {
     newNote();
+    return;
+  }
+
+  if (name === 'openSyncSheet') {
+    openSyncSheet();
     return;
   }
 

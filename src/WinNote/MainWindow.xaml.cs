@@ -1082,6 +1082,104 @@ public partial class MainWindow : Window
                     break;
                 }
 
+                case "syncAddManualAccount":
+                {
+                    var kind = PayloadString(payload, "kind") == "folder" ? "folder" : "webdav";
+                    var remote = (PayloadString(payload, "remote") ?? "").Trim();
+                    if (string.IsNullOrWhiteSpace(remote))
+                    {
+                        ReplyError(message, "远端地址不能为空。");
+                        break;
+                    }
+                    var account = _sync.AddManualAccount(
+                        kind,
+                        kind,
+                        remote,
+                        PayloadString(payload, "username") ?? "",
+                        PayloadString(payload, "password") ?? "");
+                    Reply(message, new { accounts = _sync.ListAccounts(), added = account });
+                    break;
+                }
+
+                case "syncPushAccount":
+                {
+                    if (_store.IsPrivate && _store.IsLocked)
+                    {
+                        ReplyError(message, "私密数据文件夹已锁定，先解锁再上传。");
+                        break;
+                    }
+                    var accountId = PayloadString(payload, "id") ?? "";
+                    var account = _sync.GetAccount(accountId);
+                    if (account is null)
+                    {
+                        ReplyError(message, "找不到这个网盘账号。");
+                        break;
+                    }
+                    if (account.Kind == "cloud")
+                    {
+                        ReplyError(message, "这个网盘的上传适配器还没接好，先用 WebDAV 或同步文件夹。");
+                        break;
+                    }
+                    _store.SaveAll(_store.Notes);
+                    var result = await _sync.PushAccountAsync(
+                        account, _store.DataDir, _sync.LoadAccountPassword(accountId), CancellationToken.None);
+                    if (!result.Ok)
+                    {
+                        ReplyError(message, result.Error ?? "上传失败");
+                        break;
+                    }
+                    Reply(message, new
+                    {
+                        uploaded = result.Uploaded,
+                        deleted = result.Deleted,
+                        skipped = result.Skipped,
+                    });
+                    break;
+                }
+
+                case "syncPullAccount":
+                {
+                    var accountId = PayloadString(payload, "id") ?? "";
+                    var account = _sync.GetAccount(accountId);
+                    if (account is null)
+                    {
+                        ReplyError(message, "找不到这个网盘账号。");
+                        break;
+                    }
+                    if (account.Kind == "cloud")
+                    {
+                        ReplyError(message, "这个网盘的上传适配器还没接好，先用 WebDAV 或同步文件夹。");
+                        break;
+                    }
+                    if (_store.IsPrivate && !_store.IsLocked)
+                    {
+                        _store.Seal();
+                    }
+                    var staging = _sync.StagingDir(account.Id);
+                    var result = await _sync.PullAccountAsync(
+                        account, staging, _sync.LoadAccountPassword(accountId), CancellationToken.None);
+                    if (!result.Ok)
+                    {
+                        ReplyError(message, result.Error ?? "下载失败");
+                        break;
+                    }
+                    var applied = _sync.ApplyPull(_store.DataDir, staging);
+                    _store.SwitchTo(_store.DataDir);
+                    DataMigration.Ensure(_store.DataDir);
+                    _importer = new ImportService(_store.ImagesDir);
+                    _theme = _store.Theme;
+                    ApplyTheme(_theme);
+                    RemapMediaHosts();
+                    Reply(message, new
+                    {
+                        reload = true,
+                        downloaded = result.Downloaded,
+                        copied = applied.copied,
+                        removed = applied.removed,
+                    });
+                    break;
+                }
+
                 case "syncSaveConfig":
                 {
                     var profile = _sync.SaveProfile(
@@ -1820,6 +1918,11 @@ public partial class MainWindow : Window
             Directory.CreateDirectory(local);
             return local;
         }
+    }
+
+    public void OpenSyncSheetFromDetached()
+    {
+        Post(new { @event = "openSyncSheet" });
     }
 
     public void OpenTestLogin()
