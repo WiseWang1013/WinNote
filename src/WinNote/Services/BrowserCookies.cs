@@ -65,7 +65,6 @@ public static class BrowserCookies
         // 蓝奏云个人盘要同时有 ylogin + phpdisk_info（对照 YunX 的 requiredKeys）
         "lanzou" => new[] { "ylogin", "phpdisk_info" },
         "quark" => new[] { "buser-u" },
-        "onedrive" => new[] { "MSPAuth", "RPSSecAuth" },
         _ => Array.Empty<string>(),
     };
 
@@ -73,9 +72,7 @@ public static class BrowserCookies
     {
         "lanzou" => new[] { "woozooo.com", "lanzou.com" },
         "pan123" => new[] { "123pan.com" },
-        "aliyun" => new[] { "alipan.com", "aliyundrive.com", "aliyun.com" },
         "quark" => new[] { "quark.cn" },
-        "onedrive" => new[] { "live.com", "microsoft.com", "onedrive.com" },
         _ => Array.Empty<string>(),
     };
 

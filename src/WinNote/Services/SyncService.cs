@@ -92,12 +92,13 @@ public sealed class SyncService
     public SyncAccount AddCloudAccount(CloudProvider provider, CloudLoginResult result)
     {
         var document = LoadConfig();
+        var existing = document.Accounts.Count(account => account.Provider == provider.Id);
         var account = new SyncAccount
         {
             Id = "a_" + Guid.NewGuid().ToString("N")[..10],
             Provider = provider.Id,
             Kind = "cloud",
-            DisplayName = provider.Name,
+            DisplayName = existing == 0 ? provider.Name : provider.Name + " " + (existing + 1),
             Bound = true,
             CreatedAt = DateTimeOffset.Now.ToString("o"),
         };

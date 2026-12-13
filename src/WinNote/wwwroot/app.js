@@ -831,7 +831,7 @@ function renderCloudAccounts() {
     const isFolder = account.kind === 'folder';
     const isWebdav = account.kind === 'webdav';
     const provider = providers.find((p) => p.id === account.provider) || { name: account.provider, accent: '#2F6BFF' };
-    const name = isFolder ? '同步文件夹' : isWebdav ? 'WebDAV' : provider.name;
+    const name = isFolder ? (account.displayName || '同步文件夹') : isWebdav ? (account.displayName || 'WebDAV') : (account.displayName || provider.name);
     const accent = isFolder ? '#6B7280' : isWebdav ? '#0A59F7' : provider.accent;
     const created = (account.createdAt || '').slice(0, 10);
     const initial = (name || '网').slice(0, 1);
@@ -958,7 +958,7 @@ function openSyncSheet() {
         const isFolder = account.kind === 'folder';
         const isWebdav = account.kind === 'webdav';
         const provider = providers.find((p) => p.id === account.provider) || { name: account.provider, accent: '#2F6BFF' };
-        const name = isFolder ? '同步文件夹' : isWebdav ? 'WebDAV' : provider.name;
+        const name = isFolder ? (account.displayName || '同步文件夹') : isWebdav ? (account.displayName || 'WebDAV') : (account.displayName || provider.name);
         const accent = isFolder ? '#6B7280' : isWebdav ? '#0A59F7' : provider.accent;
         const detail = isFolder || isWebdav ? (account.remote || '') : '已绑定';
         const isLanzou = !isFolder && !isWebdav && account.provider === 'lanzou';
