@@ -293,7 +293,7 @@ public partial class CloudLoginWindow : Window
             SetBanner("已检测到登录状态，正在保存凭据…", false);
             Log("login detected cookies=" + cookies.Count);
             await Task.Delay(450);
-            BindAndClose(cookies, localStorage);
+            await BindAndCloseAsync(cookies, localStorage);
         }
         catch (Exception ex)
         {
@@ -407,8 +407,10 @@ public partial class CloudLoginWindow : Window
         var names = BrowserCookies.LoginCookieNames(_provider.Id);
         if (names.Length > 0)
         {
-            return cookies.Any(cookie =>
-                names.Contains(cookie.Name, StringComparer.OrdinalIgnoreCase));
+            // 必需键要全部出现（蓝奏云是 ylogin + phpdisk_info，
+            // 只出现一个时服务端拿不到 uid/vei，等于没登录）
+            return names.All(name => cookies.Any(cookie =>
+                cookie.Name.Equals(name, StringComparison.OrdinalIgnoreCase)));
         }
 
         var lowered = localStorage.ToLowerInvariant();
@@ -450,10 +452,13 @@ public partial class CloudLoginWindow : Window
                 .ToList();
 
             Log("browser import browser=" + browserId + " cookies=" + found.Count + " usable=" + usable.Count);
-            if (usable.Count == 0)
+            var missing = names
+                .Where(name => !usable.Any(cookie => cookie.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+                .ToArray();
+            if (missing.Length > 0)
             {
-                SetBanner("没读到 " + _provider.Name + " 的登录 Cookie：先在 " + browserName +
-                          " 里登录并完全关闭浏览器，或改用「手动粘贴」。", true);
+                SetBanner("读到的 Cookie 里缺少 " + string.Join("、", missing) +
+                          "：先在 " + browserName + " 里登录并完全关闭浏览器，或改用「手动粘贴」。", true);
                 return;
             }
 
@@ -461,7 +466,7 @@ public partial class CloudLoginWindow : Window
             _pollTimer.Stop();
             _finishHintTimer.Stop();
             Log("bind from browser cookies=" + usable.Count);
-            BindAndClose(usable, "");
+            await BindAndCloseAsync(usable, "");
         }
         catch (Exception ex)
         {
@@ -501,7 +506,7 @@ public partial class CloudLoginWindow : Window
         Browser.Visibility = OverlayVisible ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    private void ManualBind_Click(object sender, RoutedEventArgs e)
+    private async void ManualBind_Click(object sender, RoutedEventArgs e)
     {
         if (_finished)
         {
@@ -516,10 +521,12 @@ public partial class CloudLoginWindow : Window
         }
 
         var names = BrowserCookies.LoginCookieNames(_provider.Id);
-        if (names.Length > 0 &&
-            !parsed.Any(cookie => names.Contains(cookie.Name, StringComparer.OrdinalIgnoreCase)))
+        var missing = names
+            .Where(name => !parsed.Any(cookie => cookie.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+            .ToArray();
+        if (missing.Length > 0)
         {
-            ShowManualError("这段 Cookie 里没有 " + string.Join(" / ", names) + "，可能不是登录后的 Cookie。");
+            ShowManualError("这段 Cookie 里缺少 " + string.Join(" / ", missing) + "，不是完整的登录 Cookie。");
             return;
         }
 
@@ -527,7 +534,7 @@ public partial class CloudLoginWindow : Window
         _pollTimer.Stop();
         _finishHintTimer.Stop();
         Log("bind from manual cookies=" + parsed.Count);
-        BindAndClose(parsed, "");
+        await BindAndCloseAsync(parsed, "");
     }
 
     private void ShowManualError(string message)
@@ -552,7 +559,7 @@ public partial class CloudLoginWindow : Window
         _finished = true;
         _pollTimer.Stop();
         _finishHintTimer.Stop();
-        BindAndClose(cookies, await ReadLocalStorageAsync());
+        await BindAndCloseAsync(cookies, await ReadLocalStorageAsync());
     }
 
     private void Help_Click(object sender, RoutedEventArgs e)
@@ -594,8 +601,52 @@ public partial class CloudLoginWindow : Window
     private bool OverlayVisible =>
         HelpOverlay.Visibility == Visibility.Visible || ManualOverlay.Visibility == Visibility.Visible;
 
-    private void BindAndClose(IEnumerable<CookieRecord> cookies, string localStorageJson)
+    private bool _validating;
+    private DateTime _nextValidationAt = DateTime.MinValue;
+
+    /// <summary>
+    /// 绑定并关窗。蓝奏云先按 YunX 的做法校验一次登录态（能不能拿到 uid/vei），
+    /// 校验不过就不保存，避免把过期 Cookie 存进去之后上传才发现。
+    /// </summary>
+    private async Task BindAndCloseAsync(List<CookieRecord> cookies, string localStorageJson)
     {
+        if (_provider.Id == "lanzou")
+        {
+            if (_validating || DateTime.Now < _nextValidationAt)
+            {
+                ResumeAfterValidationFailure();
+                return;
+            }
+            _validating = true;
+            try
+            {
+                SetBanner("正在校验蓝奏云登录态…", false);
+                var probe = JsonSerializer.Serialize(cookies.Select(cookie => new
+                {
+                    name = cookie.Name,
+                    value = cookie.Value,
+                    domain = cookie.Domain,
+                    path = cookie.Path,
+                }));
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+                var test = await LanzouCloudClient.TestAsync(
+                    LanzouCloudClient.CookieHeader(probe), timeout.Token);
+                if (!test.Ok)
+                {
+                    Log("validate failed " + test.Error);
+                    _nextValidationAt = DateTime.Now.AddSeconds(10);
+                    SetBanner("蓝奏云登录态校验失败：" + (test.Error ?? "请确认已在网页里登录成功。"), true);
+                    ResumeAfterValidationFailure();
+                    return;
+                }
+                Log("validate ok");
+            }
+            finally
+            {
+                _validating = false;
+            }
+        }
+
         var payload = cookies.Select(cookie => new
         {
             name = cookie.Name,
@@ -622,6 +673,19 @@ public partial class CloudLoginWindow : Window
             // 非 ShowDialog 打开时没有 DialogResult
         }
         Close();
+    }
+
+    private void ResumeAfterValidationFailure()
+    {
+        _finished = false;
+        if (!_pollTimer.IsEnabled)
+        {
+            _pollTimer.Start();
+        }
+        if (!_finishHintTimer.IsEnabled)
+        {
+            _finishHintTimer.Start();
+        }
     }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)

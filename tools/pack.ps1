@@ -1,6 +1,6 @@
 param(
     [string]$Slim = '',
-    [string]$SyncExe = '',
+    [string]$SyncDll = '',
     [string]$TranslateExe = '',
     [string]$OutDir = '',
     [switch]$SkipTranslate
@@ -10,18 +10,17 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 
 if (-not $Slim) { $Slim = Join-Path $root 'dist\WinNote.exe' }
-if (-not $SyncExe) { $SyncExe = Join-Path $root 'dist\tools\winnote-sync\winnote-sync.exe' }
+if (-not $SyncDll) { $SyncDll = Join-Path $root 'dist\WinNote-Models\Sync\WinNote.Sync.dll' }
 if (-not $OutDir) { $OutDir = Join-Path $root '4.0-package' }
 
 if (-not $TranslateExe) {
     $candidates = @(
-        (Join-Path $root '3.5-integrated\WinNote-Models\translate\winnote-translate.exe'),
         (Join-Path $root 'WinNote-Models\translate\winnote-translate.exe')
     )
     $TranslateExe = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 }
 
-foreach ($required in @($Slim, $SyncExe)) {
+foreach ($required in @($Slim, $SyncDll)) {
     if (-not (Test-Path $required)) {
         throw "Missing required file: $required (run build.ps1 first)"
     }
@@ -30,13 +29,13 @@ foreach ($required in @($Slim, $SyncExe)) {
 $temp = Join-Path $env:TEMP ('winnote-pack-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force (Join-Path $temp 'translate') | Out-Null
 New-Item -ItemType Directory -Force (Join-Path $temp 'sync') | Out-Null
-Copy-Item $SyncExe (Join-Path $temp 'sync\winnote-sync.exe') -Force
+Copy-Item $SyncDll (Join-Path $temp 'sync\WinNote.Sync.dll') -Force
 
 $components = @()
 $components += [ordered]@{
     name = 'sync'
-    file = 'sync/winnote-sync.exe'
-    target = 'WinNote-Sync/winnote-sync.exe'
+    file = 'sync/WinNote.Sync.dll'
+    target = 'WinNote-Models/Sync/WinNote.Sync.dll'
 }
 
 if (-not $SkipTranslate -and $TranslateExe -and (Test-Path $TranslateExe)) {

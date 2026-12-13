@@ -40,17 +40,8 @@ public sealed class SyncService
         Directory.CreateDirectory(Path.Combine(_root, "sync", "backup"));
     }
 
-    public string SidecarPath
-    {
-        get
-        {
-            var extracted = Path.Combine(_root, "WinNote-Sync", "winnote-sync.exe");
-            return File.Exists(extracted)
-                ? extracted
-                : Path.Combine(_root, "tools", "winnote-sync", "winnote-sync.exe");
-        }
-    }
-    public bool SidecarExists => File.Exists(SidecarPath);
+    public bool EngineAvailable => SyncEngineHost.Available;
+    public string EnginePath => SyncEngineHost.DllPath;
     public string StagingRoot => Path.Combine(_root, "sync", "staging");
     private string ConfigPath => Path.Combine(_root, "sync", "config.json");
 
@@ -364,73 +355,41 @@ public sealed class SyncService
 
     private async Task<SyncRunResult> RunAsync(object request, Action<SyncProgress>? progress, CancellationToken cancellationToken)
     {
-        if (!SidecarExists)
+        if (!SyncEngineHost.Available)
         {
-            return new SyncRunResult { Ok = false, Error = "同步组件缺失：tools\\winnote-sync\\winnote-sync.exe" };
+            return new SyncRunResult
+            {
+                Ok = false,
+                Error = "同步组件缺失：" + SyncEngineHost.DllPath,
+            };
         }
 
-        var startInfo = new ProcessStartInfo
+        progress?.Invoke(new SyncProgress { Phase = "sync", Done = 0, Total = 1 });
+        try
         {
-            FileName = SidecarPath,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
-        };
+            var payload = JsonSerializer.Serialize(request);
+            var json = await Task.Run(() => SyncEngineHost.Run(payload), cancellationToken);
+            progress?.Invoke(new SyncProgress { Phase = "sync", Done = 1, Total = 1 });
 
-        using var process = Process.Start(startInfo)
-                            ?? throw new InvalidOperationException("无法启动同步组件。");
-        var payload = JsonSerializer.Serialize(request);
-        await process.StandardInput.WriteLineAsync(payload);
-        await process.StandardInput.FlushAsync();
-        process.StandardInput.Close();
-
-        var errorTask = process.StandardError.ReadToEndAsync(cancellationToken);
-        var result = new SyncRunResult();
-        while (true)
-        {
-            var line = await process.StandardOutput.ReadLineAsync(cancellationToken);
-            if (line is null)
-            {
-                break;
-            }
-            if (string.IsNullOrWhiteSpace(line))
-            {
-                continue;
-            }
-            using var document = JsonDocument.Parse(line);
+            using var document = JsonDocument.Parse(json);
             var root = document.RootElement;
-            if (root.TryGetProperty("event", out var evt) && evt.GetString() == "progress")
+            var result = new SyncRunResult
             {
-                progress?.Invoke(new SyncProgress
-                {
-                    Phase = root.TryGetProperty("phase", out var phase) ? phase.GetString() ?? "" : "",
-                    Done = root.TryGetProperty("done", out var done) ? done.GetInt32() : 0,
-                    Total = root.TryGetProperty("total", out var total) ? total.GetInt32() : 0,
-                });
-                continue;
-            }
-            result.Ok = root.TryGetProperty("ok", out var ok) && ok.GetBoolean();
-            if (root.TryGetProperty("error", out var error))
-            {
-                result.Error = error.GetString();
-            }
-            if (root.TryGetProperty("uploaded", out var uploaded)) result.Uploaded = uploaded.GetInt32();
-            if (root.TryGetProperty("downloaded", out var downloaded)) result.Downloaded = downloaded.GetInt32();
-            if (root.TryGetProperty("deleted", out var deleted)) result.Deleted = deleted.GetInt32();
-            if (root.TryGetProperty("skipped", out var skipped)) result.Skipped = skipped.GetInt32();
-            if (root.TryGetProperty("staging", out var staging)) result.Staging = staging.GetString();
+                Ok = root.TryGetProperty("ok", out var ok) && ok.GetBoolean(),
+                Error = root.TryGetProperty("error", out var error) ? error.GetString() : null,
+                Uploaded = root.TryGetProperty("uploaded", out var uploaded) ? uploaded.GetInt32() : 0,
+                Downloaded = root.TryGetProperty("downloaded", out var downloaded) ? downloaded.GetInt32() : 0,
+                Deleted = root.TryGetProperty("deleted", out var deleted) ? deleted.GetInt32() : 0,
+                Skipped = root.TryGetProperty("skipped", out var skipped) ? skipped.GetInt32() : 0,
+                Staging = root.TryGetProperty("staging", out var staging) ? staging.GetString() : null,
+            };
+            return result;
         }
-        await process.WaitForExitAsync(cancellationToken);
-        var stderr = (await errorTask).Trim();
-        if (!result.Ok && string.IsNullOrWhiteSpace(result.Error))
+        catch (Exception ex)
         {
-            result.Error = stderr.Length > 0 ? stderr : $"同步组件退出码 {process.ExitCode}";
+            var message = ex.InnerException?.Message ?? ex.Message;
+            return new SyncRunResult { Ok = false, Error = "同步组件执行失败：" + message };
         }
-        return result;
     }
 
     private string ResolvePassword(string profileId, string? password)

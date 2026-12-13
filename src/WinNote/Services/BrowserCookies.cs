@@ -62,7 +62,8 @@ public static class BrowserCookies
     /// </summary>
     public static string[] LoginCookieNames(string providerId) => providerId switch
     {
-        "lanzou" => new[] { "phpdisk_info" },
+        // 蓝奏云个人盘要同时有 ylogin + phpdisk_info（对照 YunX 的 requiredKeys）
+        "lanzou" => new[] { "ylogin", "phpdisk_info" },
         "quark" => new[] { "__puus" },
         "onedrive" => new[] { "MSPAuth", "RPSSecAuth" },
         _ => Array.Empty<string>(),

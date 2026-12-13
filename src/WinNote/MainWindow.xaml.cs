@@ -2007,7 +2007,7 @@ public partial class MainWindow : Window
             username = profile.Username,
             syncId = profile.SyncId,
             hasPassword = _sync.HasPassword(_profiles.ActiveId),
-            sidecar = _sync.SidecarExists,
+            sidecar = _sync.EngineAvailable,
             accounts = _sync.ListAccounts(),
             providers = CloudProviders.All.Select(provider => new
             {

@@ -752,7 +752,7 @@ function renderSyncSettings() {
     dom.syncStatusPill.textContent = '未配置';
   }
   dom.syncHint.textContent = !sync.sidecar
-    ? '缺少 tools\\winnote-sync\\winnote-sync.exe'
+    ? '缺少 WinNote-Models\\Sync\\WinNote.Sync.dll'
     : (sync.configured
       ? '同步 ID：' + (sync.syncId || '') + ' · 只做手动覆盖，不自动合并'
       : '填写远端地址后点保存；WebDAV 或本地同步文件夹都可以');
