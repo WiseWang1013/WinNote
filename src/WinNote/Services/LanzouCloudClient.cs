@@ -22,7 +22,8 @@ public sealed class LanzouResult
 public static class LanzouCloudClient
 {
     private const string DouploadUrl = "https://pc.woozooo.com/doupload.php";
-    private const string FileupUrl = "https://pc.woozooo.com/fileup.php";
+    // 注意：上传是 html5up.php；fileup.php 现在会返回 404 的 HTML 页面
+    private const string FileupUrl = "https://pc.woozooo.com/html5up.php";
     private const string UserAgent =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
@@ -79,8 +80,21 @@ public static class LanzouCloudClient
             using var response = await http.PostAsync(DouploadUrl, form, cancellationToken);
             var text = await response.Content.ReadAsStringAsync(cancellationToken);
             Log("test task=47 status=" + (int)response.StatusCode + " body=" + Truncate(text));
-            using var document = JsonDocument.Parse(text);
-            var zt = ReadZt(document.RootElement);
+            JsonDocument document;
+            try
+            {
+                document = JsonDocument.Parse(text);
+            }
+            catch
+            {
+                return new LanzouResult
+                {
+                    Ok = false,
+                    Error = "蓝奏云登录检查返回的不是 JSON：" + Truncate(StripHtml(text), 160),
+                };
+            }
+            using var parsed = document;
+            var zt = ReadZt(parsed.RootElement);
             return zt == 1
                 ? new LanzouResult { Ok = true }
                 : new LanzouResult { Ok = false, Error = "蓝奏云返回未登录（Cookie 可能已过期）：" + Truncate(text) };
@@ -127,27 +141,35 @@ public static class LanzouCloudClient
             {
                 var listJson = await listResponse.Content.ReadAsStringAsync(cancellationToken);
                 Log("list status=" + (int)listResponse.StatusCode + " body=" + Truncate(listJson));
-                using var list = JsonDocument.Parse(listJson);
-                if (list.RootElement.TryGetProperty("text", out var items)
-                    && items.ValueKind == JsonValueKind.Array)
+                try
                 {
-                    foreach (var item in items.EnumerateArray())
+                    using var list = JsonDocument.Parse(listJson);
+                    if (list.RootElement.TryGetProperty("text", out var items)
+                        && items.ValueKind == JsonValueKind.Array)
                     {
-                        var name = ReadString(item, "name_all");
-                        var id = ReadString(item, "id");
-                        if (string.Equals(name, remoteName, StringComparison.OrdinalIgnoreCase) && id.Length > 0)
+                        foreach (var item in items.EnumerateArray())
                         {
-                            using var delForm = new FormUrlEncodedContent(new Dictionary<string, string>
+                            var name = ReadString(item, "name_all");
+                            var id = ReadString(item, "id");
+                            if (string.Equals(name, remoteName, StringComparison.OrdinalIgnoreCase) && id.Length > 0)
                             {
-                                ["task"] = "6",
-                                ["file_id"] = id,
-                            });
-                            using var delResponse = await http.PostAsync(DouploadUrl, delForm, cancellationToken);
-                            var delText = await delResponse.Content.ReadAsStringAsync(cancellationToken);
-                            Log("delete " + id + " status=" + (int)delResponse.StatusCode + " body=" + Truncate(delText));
-                            removed++;
+                                using var delForm = new FormUrlEncodedContent(new Dictionary<string, string>
+                                {
+                                    ["task"] = "6",
+                                    ["file_id"] = id,
+                                });
+                                using var delResponse = await http.PostAsync(DouploadUrl, delForm, cancellationToken);
+                                var delText = await delResponse.Content.ReadAsStringAsync(cancellationToken);
+                                Log("delete " + id + " status=" + (int)delResponse.StatusCode + " body=" + Truncate(delText));
+                                removed++;
+                            }
                         }
                     }
+                }
+                catch (Exception ex)
+                {
+                    // 列目录失败不影响后面上传，同名旧文件留给下次覆盖
+                    Log("list parse failed " + ex.Message);
                 }
             }
 
@@ -338,6 +360,13 @@ public static class LanzouCloudClient
         {
             // ignored
         }
+    }
+
+    private static string StripHtml(string value)
+    {
+        var text = System.Text.RegularExpressions.Regex.Replace(value, "<[^>]+>", " ");
+        text = System.Text.RegularExpressions.Regex.Replace(text, "\\s+", " ").Trim();
+        return text.Length <= 160 ? text : text[..160] + "…";
     }
 
     private static string Truncate(string value, int max = 200)
