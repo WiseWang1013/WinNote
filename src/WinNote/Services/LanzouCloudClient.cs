@@ -45,7 +45,8 @@ public static class LanzouCloudClient
                 {
                     continue;
                 }
-                if (!domain.Contains("woozooo", StringComparison.OrdinalIgnoreCase)
+                if (domain.Length > 0
+                    && !domain.Contains("woozooo", StringComparison.OrdinalIgnoreCase)
                     && !domain.Contains("lanzou", StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
