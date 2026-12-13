@@ -24,3 +24,4 @@ linux-docs/
 .vs/
 tools/winnote-sync/winnote-sync.exe
 tools/winnote-davtest/davtest.exe
+.local-credentials.txt
