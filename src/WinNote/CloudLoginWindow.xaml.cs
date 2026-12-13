@@ -316,15 +316,33 @@ public partial class CloudLoginWindow : Window
 
         // 登录页经常跳转到 accounts.* / passport.* 之类的新域名，
         // 所以先取这个 profile 下的全部 Cookie，再按网盘域名过滤，避免换域名后就检测不到。
-        List<CoreWebView2Cookie> items;
+        var items = new List<CoreWebView2Cookie>();
         try
         {
             items = await core.CookieManager.GetCookiesAsync("");
         }
-        catch
+        catch (Exception ex)
         {
-            return list;
+            Log("get all cookies failed " + ex.Message);
         }
+
+        if (items.Count == 0)
+        {
+            // 某些 WebView2 版本传空 uri 取不到全部 Cookie，退回按登录网址逐个取。
+            foreach (var url in _provider.CookieUrls)
+            {
+                try
+                {
+                    items.AddRange(await core.CookieManager.GetCookiesAsync(url));
+                }
+                catch (Exception ex)
+                {
+                    Log("get cookies failed " + url + " " + ex.Message);
+                }
+            }
+        }
+
+        Log("cookies read total=" + items.Count);
 
         var suffixes = BrowserCookies.Domains(_provider.Id);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -525,15 +543,15 @@ public partial class CloudLoginWindow : Window
             return;
         }
         var cookies = await ReadCookiesAsync();
+        Log("manual finish cookies=" + cookies.Count + " url=" + (Browser.CoreWebView2?.Source ?? ""));
         if (cookies.Count == 0)
         {
-            SetBanner("还没读到任何 Cookie，请先在网页里完成登录。", true);
+            SetBanner("还没读到任何 Cookie。确认网页里已经登录成功，再点「已登录？手动完成」。", true);
             return;
         }
         _finished = true;
         _pollTimer.Stop();
         _finishHintTimer.Stop();
-        Log("manual finish cookies=" + cookies.Count);
         BindAndClose(cookies, await ReadLocalStorageAsync());
     }
 
