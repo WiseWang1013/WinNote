@@ -888,8 +888,6 @@ function openAddCloudDialog() {
   </div>`;
   showModal(html);
   dom.modalCard.classList.add('sync-modal');
-  // 提前把内置浏览器的 WebView2 环境拉起来，点网盘时更快出登录页
-  call('syncPrewarmLogin').catch(() => {});
   document.getElementById('pickerClose').addEventListener('click', () => closeModal());
   document.querySelectorAll('[data-manual]').forEach((btn) => {
     btn.addEventListener('click', () => openManualForm(btn.dataset.manual));

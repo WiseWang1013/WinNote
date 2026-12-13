@@ -24,12 +24,10 @@ public sealed class CloudLoginResult
 /// </summary>
 public partial class CloudLoginWindow : Window
 {
-    private static Task<CoreWebView2Environment>? _environmentTask;
-    private static readonly object EnvironmentLock = new();
-
     private readonly CloudProvider _provider;
     private readonly DispatcherTimer _pollTimer;
     private readonly DispatcherTimer _finishHintTimer;
+    private string? _dataDir;
 
     private bool _polling;
     private bool _finished;
@@ -63,6 +61,15 @@ public partial class CloudLoginWindow : Window
         {
             _pollTimer.Stop();
             _finishHintTimer.Stop();
+            try
+            {
+                Browser.Dispose();
+            }
+            catch
+            {
+                // ignored
+            }
+            CleanupProfile();
         };
         PreviewKeyDown += OnPreviewKeyDown;
         Log("window created provider=" + provider.Id);
@@ -101,11 +108,6 @@ public partial class CloudLoginWindow : Window
             core.SourceChanged += (_, _) => UpdateBackState();
             core.NewWindowRequested += OnNewWindowRequested;
 
-            // 每次「添加网盘」都从干净的登录状态开始，避免自动绑到上一次登录的账号，
-            // 这样同一个网盘才能绑定多个不同账号。
-            await ClearLoginStateAsync();
-            Log("cleared " + watch.ElapsedMilliseconds + "ms");
-
             core.Navigate(_provider.LoginUrl);
             Log("navigate " + _provider.LoginUrl);
             SetBanner("请在下方网页中登录，登录成功后自动检测", false);
@@ -121,135 +123,111 @@ public partial class CloudLoginWindow : Window
     }
 
     /// <summary>
-    /// 启动 WebView2。个别机器上 CreateAsync / EnsureCoreWebView2Async 会卡很久，
-    /// 这里带 15 秒超时并自动换一个环境重试一次，避免窗口永远停在「正在启动」。
+    /// 启动 WebView2。每个登录窗口都用全新的临时 profile + 新环境：
+    /// 上一个窗口关闭后浏览器进程还在收尾，复用旧环境会让 EnsureCoreWebView2Async 卡十几秒。
     /// </summary>
     private async Task<bool> StartBrowserAsync()
     {
-        if (await TryStartBrowserAsync(15000))
-        {
-            return true;
-        }
-
-        Log("browser start timeout, retry with fresh environment");
-        ResetEnvironment();
-        SetBanner("首次启动超时，正在重新启动内置浏览器…", false);
-        if (await TryStartBrowserAsync(15000))
-        {
-            return true;
-        }
-
-        LoadingBar.Visibility = Visibility.Collapsed;
-        SetBanner("内置浏览器启动超时：关掉窗口再点一次「添加网盘」，或直接用「手动粘贴」导入 Cookie。", true);
-        return false;
-    }
-
-    private async Task<bool> TryStartBrowserAsync(int timeoutMs)
-    {
         try
         {
-            var init = CreateAndEnsureAsync();
-            var completed = await Task.WhenAny(init, Task.Delay(timeoutMs));
-            if (completed != init)
+            var environment = await CreateEnvironmentAsync();
+            Log("env ready");
+            var ensure = Browser.EnsureCoreWebView2Async(environment);
+            var completed = await Task.WhenAny(ensure, Task.Delay(20000));
+            if (completed != ensure)
             {
+                Log("ensure timeout");
+                LoadingBar.Visibility = Visibility.Collapsed;
+                SetBanner("内置浏览器启动超时：关掉窗口再点一次「添加网盘」，或直接用「手动粘贴」导入 Cookie。", true);
                 return false;
             }
-            await init;
+            await ensure;
+            Log("ensure done");
             return true;
         }
         catch (Exception ex)
         {
             Log("browser start error " + ex);
+            LoadingBar.Visibility = Visibility.Collapsed;
+            SetBanner("内置浏览器启动失败：" + ex.Message, true);
             return false;
         }
     }
 
-    private async Task CreateAndEnsureAsync()
+    private async Task<CoreWebView2Environment> CreateEnvironmentAsync()
     {
-        var environment = await GetEnvironmentAsync();
-        Log("env ready");
-        await Browser.EnsureCoreWebView2Async(environment);
-        Log("ensure done");
-    }
-
-    private static void ResetEnvironment()
-    {
-        lock (EnvironmentLock)
+        var root = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "WinNote", "LoginBrowser");
+        Directory.CreateDirectory(root);
+        CleanupOldProfiles(root);
+        _dataDir = Path.Combine(root, "p" + Guid.NewGuid().ToString("N")[..10]);
+        Directory.CreateDirectory(_dataDir);
+        var options = new CoreWebView2EnvironmentOptions
         {
-            _environmentTask = null;
+            AdditionalBrowserArguments = "--no-first-run",
+        };
+        if (string.Equals(
+                Environment.GetEnvironmentVariable("WINNOTE_LOGIN_DEBUG"), "1",
+                StringComparison.Ordinal))
+        {
+            options.AdditionalBrowserArguments = "--no-first-run --remote-debugging-port=9232";
         }
+        return await CoreWebView2Environment.CreateAsync(null, _dataDir, options);
     }
 
-    /// <summary>
-    /// 提前把 WebView2 环境拉起来（打开「添加网盘」选择框时调用），
-    /// 这样点进具体网盘时只剩创建控件和加载页面，能把冷启动的几秒提前吃掉。
-    /// </summary>
-    public static void Prewarm()
+    private static void CleanupOldProfiles(string root)
     {
-        _ = PrewarmAsync();
-    }
-
-    private static async Task PrewarmAsync()
-    {
-        var watch = System.Diagnostics.Stopwatch.StartNew();
         try
         {
-            await GetEnvironmentAsync();
-            Log("prewarm env ready " + watch.ElapsedMilliseconds + "ms");
-        }
-        catch (Exception ex)
-        {
-            Log("prewarm error " + ex.Message);
-        }
-    }
-
-    private static Task<CoreWebView2Environment> GetEnvironmentAsync()
-    {
-        lock (EnvironmentLock)
-        {
-            if (_environmentTask is null || _environmentTask.IsFaulted)
+            foreach (var dir in Directory.EnumerateDirectories(root))
             {
-                var dataDir = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "WinNote", "LoginBrowser");
-                Directory.CreateDirectory(dataDir);
-                var options = new CoreWebView2EnvironmentOptions
+                if ((DateTime.Now - Directory.GetCreationTime(dir)).TotalHours < 24)
                 {
-                    AdditionalBrowserArguments = "--no-first-run",
-                };
-                if (string.Equals(
-                        Environment.GetEnvironmentVariable("WINNOTE_LOGIN_DEBUG"), "1",
-                        StringComparison.Ordinal))
-                {
-                    options.AdditionalBrowserArguments = "--no-first-run --remote-debugging-port=9232";
+                    continue;
                 }
-                _environmentTask = CoreWebView2Environment.CreateAsync(null, dataDir, options);
+                try
+                {
+                    Directory.Delete(dir, true);
+                }
+                catch
+                {
+                    // 被占用就留着下次删
+                }
             }
-            return _environmentTask;
+        }
+        catch
+        {
+            // ignored
         }
     }
 
-    private async Task ClearLoginStateAsync()
+    private void CleanupProfile()
     {
-        try
+        var dir = _dataDir;
+        if (string.IsNullOrEmpty(dir))
         {
-            await Browser.CoreWebView2.Profile.ClearBrowsingDataAsync(
-                CoreWebView2BrowsingDataKinds.Cookies | CoreWebView2BrowsingDataKinds.AllDomStorage);
             return;
         }
-        catch (Exception ex)
+        _ = Task.Run(async () =>
         {
-            Log("clear browsing data failed " + ex.Message);
-        }
-
-        try
-        {
-            Browser.CoreWebView2.CookieManager.DeleteAllCookies();
-        }
-        catch (Exception ex)
-        {
-            Log("delete cookies failed " + ex.Message);
-        }
+            for (var attempt = 0; attempt < 6; attempt++)
+            {
+                try
+                {
+                    if (!Directory.Exists(dir))
+                    {
+                        return;
+                    }
+                    Directory.Delete(dir, true);
+                    return;
+                }
+                catch
+                {
+                    await Task.Delay(500);
+                }
+            }
+        });
     }
 
     /// <summary>

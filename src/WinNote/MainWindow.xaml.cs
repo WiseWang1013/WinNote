@@ -1054,13 +1054,6 @@ public partial class MainWindow : Window
                     break;
                 }
 
-                case "syncPrewarmLogin":
-                {
-                    CloudLoginWindow.Prewarm();
-                    Reply(message, new { ok = true });
-                    break;
-                }
-
                 case "syncAddAccount":
                 {
                     var providerId = PayloadString(payload, "provider") ?? "";
