@@ -1117,7 +1117,43 @@ public partial class MainWindow : Window
                     }
                     if (account.Kind == "cloud")
                     {
-                        ReplyError(message, "这个网盘的上传适配器还没接好，先用 WebDAV 或同步文件夹。");
+                        if (account.Provider != "lanzou")
+                        {
+                            ReplyError(message, "这个网盘的上传适配器还没接好，先用蓝奏云、WebDAV 或同步文件夹。");
+                            break;
+                        }
+                        _store.SaveAll(_store.Notes);
+                        var secret = _sync.LoadAccountSecret(account.Id);
+                        var cookiesJson = "";
+                        try
+                        {
+                            using var secretDoc = JsonDocument.Parse(secret);
+                            cookiesJson = secretDoc.RootElement.TryGetProperty("cookies", out var cookiesValue)
+                                ? cookiesValue.GetString() ?? ""
+                                : "";
+                        }
+                        catch
+                        {
+                            // ignored
+                        }
+                        var cookieHeader = LanzouCloudClient.CookieHeader(cookiesJson);
+                        var zipName = "WinNote-" + _profiles.ActiveId + ".zip";
+                        var zipPath = Path.Combine(_sync.StagingDir(account.Id), zipName);
+                        LanzouCloudClient.BuildDataZip(_store.DataDir, zipPath);
+                        var upload = await LanzouCloudClient.UploadAsync(
+                            cookieHeader, zipPath, zipName, CancellationToken.None);
+                        if (!upload.Ok)
+                        {
+                            ReplyError(message, upload.Error ?? "蓝奏云上传失败");
+                            break;
+                        }
+                        Reply(message, new
+                        {
+                            uploaded = upload.Uploaded,
+                            deleted = 0,
+                            skipped = 0,
+                            fileId = upload.FileId,
+                        });
                         break;
                     }
                     _store.SaveAll(_store.Notes);

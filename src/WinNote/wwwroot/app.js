@@ -961,9 +961,11 @@ function openSyncSheet() {
         const name = isFolder ? '同步文件夹' : isWebdav ? 'WebDAV' : provider.name;
         const accent = isFolder ? '#6B7280' : isWebdav ? '#0A59F7' : provider.accent;
         const detail = isFolder || isWebdav ? (account.remote || '') : '已绑定';
-        const actions = (isFolder || isWebdav)
-          ? `<button class="btn ghost" type="button" data-sheet-push="${account.id}">上传</button>
-             <button class="btn ghost" type="button" data-sheet-pull="${account.id}">下载</button>`
+        const isLanzou = !isFolder && !isWebdav && account.provider === 'lanzou';
+        const actions = (isFolder || isWebdav || isLanzou)
+          ? `<button class="btn ghost" type="button" data-sheet-push="${account.id}">上传</button>` +
+            (isLanzou ? '<span class="sync-sheet-pending">下载开发中</span>'
+              : `<button class="btn ghost" type="button" data-sheet-pull="${account.id}">下载</button>`)
           : '<span class="sync-sheet-pending">上传适配器接入中</span>';
         return `<div class="sync-sheet-row">
           <span class="cloud-dot" style="background:${accent}"></span>
