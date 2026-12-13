@@ -25,3 +25,7 @@ linux-docs/
 tools/winnote-sync/winnote-sync.exe
 tools/winnote-davtest/davtest.exe
 .local-credentials.txt
+WinNote-Models/
+4.0-package/
+4.0-package-lite/
+dist-packtest/
