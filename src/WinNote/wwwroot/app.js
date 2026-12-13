@@ -795,7 +795,7 @@ async function pushToCloud() {
     const data = await call('syncPush', { password: dom.syncPassword.value }, 600000);
     toast(`上传完成：上传 ${data.uploaded}，删除 ${data.deleted}，跳过 ${data.skipped}`);
   } catch (error) {
-    toast('上传失败：' + error.message, 'error');
+    window.alert('上传失败：' + (error.message || '未知错误') + '\n\n详细过程已写入程序目录的 lanzou.log。');
   } finally {
     renderSyncSettings();
   }
@@ -1004,7 +1004,7 @@ function openSyncSheet() {
         const result = await call('syncPushAccount', { id }, 600000);
         toast(`上传完成：${result.uploaded} 个文件，删除 ${result.deleted}，跳过 ${result.skipped}`);
       } catch (error) {
-        toast('上传失败：' + error.message, 'error');
+        window.alert('上传失败：' + (error.message || '未知错误') + '\n\n详细过程已写入程序目录的 lanzou.log。');
       }
     });
   });

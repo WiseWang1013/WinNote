@@ -121,6 +121,7 @@ public sealed class SyncService
             capturedAt = result.CapturedAt,
         });
         SaveAccountSecret(account.Id, secret);
+        Log("account added " + account.Id + " provider=" + provider.Id + " cookies=" + result.CookiesJson.Length);
         return account;
     }
 
@@ -201,9 +202,10 @@ public sealed class SyncService
     public void RemoveAccount(string id)
     {
         var document = LoadConfig();
-        document.Accounts.RemoveAll(account => account.Id == id);
+        var removed = document.Accounts.RemoveAll(account => account.Id == id);
         SaveConfig(document);
         TryDelete(AccountSecretPath(id));
+        Log("account removed " + id + " count=" + removed);
     }
 
     public string LoadAccountSecret(string id)
@@ -479,6 +481,21 @@ public sealed class SyncService
         var temp = ConfigPath + ".tmp";
         File.WriteAllText(temp, json, new UTF8Encoding(false));
         File.Move(temp, ConfigPath, true);
+        Log("config saved accounts=" + document.Accounts.Count + " profiles=" + document.Profiles.Count);
+    }
+
+    private static void Log(string message)
+    {
+        try
+        {
+            File.AppendAllText(
+                Path.Combine(AppContext.BaseDirectory, "sync.log"),
+                DateTime.Now.ToString("HH:mm:ss") + " " + message + Environment.NewLine);
+        }
+        catch
+        {
+            // ignored
+        }
     }
 
     private static Dictionary<string, string> EnumerateScope(string root)
