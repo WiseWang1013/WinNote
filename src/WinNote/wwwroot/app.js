@@ -829,10 +829,11 @@ function renderCloudAccounts() {
   const providers = sync.providers || [];
   dom.cloudAccountGrid.innerHTML = list.map((account) => {
     const isFolder = account.kind === 'folder';
+    const isOneDrive = account.kind === 'onedrive';
     const isWebdav = account.kind === 'webdav';
     const provider = providers.find((p) => p.id === account.provider) || { name: account.provider, accent: '#2F6BFF' };
     const name = isFolder ? (account.displayName || '同步文件夹') : isWebdav ? (account.displayName || 'WebDAV') : (account.displayName || provider.name);
-    const accent = isFolder ? '#6B7280' : isWebdav ? '#0A59F7' : provider.accent;
+    const accent = isOneDrive ? '#0078D4' : isFolder ? '#6B7280' : isWebdav ? '#0A59F7' : provider.accent;
     const created = (account.createdAt || '').slice(0, 10);
     const initial = (name || '网').slice(0, 1);
     return `<div class="cloud-account-card">
@@ -875,8 +876,13 @@ function openAddCloudDialog() {
       </button>`).join('')}
       <button class="cloud-picker-item" type="button" data-manual="webdav">
         <span class="cloud-dot" style="background:#0A59F7"></span>
-        <span class="cloud-picker-name">WebDAV / 坚果云</span>
+        <span class="cloud-picker-name">坚果云 / WebDAV</span>
         <small>手动填地址</small>
+      </button>
+      <button class="cloud-picker-item" type="button" data-manual="onedrive">
+        <span class="cloud-dot" style="background:#0078D4"></span>
+        <span class="cloud-picker-name">OneDrive</span>
+        <small>选本机 OneDrive 文件夹</small>
       </button>
       <button class="cloud-picker-item" type="button" data-manual="folder">
         <span class="cloud-dot" style="background:#6B7280"></span>
@@ -911,14 +917,26 @@ function openAddCloudDialog() {
 
 function openManualForm(kind) {
   const isFolder = kind === 'folder';
+  const isOneDrive = kind === 'onedrive';
+  const isPath = isFolder || isOneDrive;
+  const title = isOneDrive ? '添加 OneDrive' : isFolder ? '添加同步文件夹' : '添加 WebDAV';
+  const hint = isOneDrive
+    ? '选一个你本机的 OneDrive 文件夹（比如 C:\\Users\\你\\OneDrive）。WinNote 会在它下面建 WinNote 子文件夹做同步，OneDrive 会自己上云。'
+    : isFolder
+      ? '填一个本机文件夹路径，上传时镜像到它。'
+      : '坚果云：账户信息 → 安全选项 → 第三方应用管理，添加应用后拿应用密码。';
   const html = `<div class="cloud-picker">
-    <h3>${isFolder ? '添加同步文件夹' : '添加 WebDAV'}</h3>
-    <p class="cloud-picker-sub">${isFolder ? '填一个本机文件夹路径，上传时镜像到它。' : '坚果云：账户信息 → 安全选项 → 第三方应用管理，添加应用后拿应用密码。'}</p>
+    <h3>${title}</h3>
+    <p class="cloud-picker-sub">${hint}</p>
     <div class="translation-settings-grid">
-      <label>${isFolder ? '文件夹路径' : '远端地址'}
-        <input id="manualRemote" type="text" autocomplete="off" spellcheck="false" placeholder="${isFolder ? 'D:\\WinNoteSync' : 'https://dav.jianguoyun.com/dav/WinNote'}">
+      <label>${isPath ? '文件夹路径' : '远端地址'}
+        <div style="display:flex;gap:8px">
+          <input id="manualRemote" type="text" autocomplete="off" spellcheck="false" style="flex:1"
+            placeholder="${isOneDrive ? 'C:\\Users\\你\\OneDrive' : isFolder ? 'D:\\WinNoteSync' : 'https://dav.jianguoyun.com/dav/WinNote'}">
+          ${isPath ? '<button class="btn ghost" id="manualBrowse" type="button" style="white-space:nowrap">浏览…</button>' : ''}
+        </div>
       </label>
-      ${isFolder ? '' : `<label>用户名<input id="manualUser" type="text" autocomplete="off" spellcheck="false"></label>
+      ${isPath ? '' : `<label>用户名<input id="manualUser" type="text" autocomplete="off" spellcheck="false"></label>
       <label>密码<input id="manualPass" type="password" autocomplete="off" spellcheck="false"></label>`}
     </div>
     <div class="sync-sheet-foot">
@@ -929,10 +947,24 @@ function openManualForm(kind) {
   showModal(html);
   dom.modalCard.classList.add('sync-modal');
   document.getElementById('manualClose').addEventListener('click', () => closeModal());
+  if (isPath) {
+    document.getElementById('manualBrowse').addEventListener('click', async () => {
+      try {
+        const picked = await call('pickFolder', {
+          initial: document.getElementById('manualRemote').value.trim(),
+        });
+        if (picked && picked.path) {
+          document.getElementById('manualRemote').value = picked.path;
+        }
+      } catch (error) {
+        toast('选择文件夹失败：' + error.message, 'error');
+      }
+    });
+  }
   document.getElementById('manualSave').addEventListener('click', async () => {
     const remote = document.getElementById('manualRemote').value.trim();
-    const username = isFolder ? '' : document.getElementById('manualUser').value.trim();
-    const password = isFolder ? '' : document.getElementById('manualPass').value;
+    const username = isPath ? '' : document.getElementById('manualUser').value.trim();
+    const password = isPath ? '' : document.getElementById('manualPass').value;
     if (!remote) {
       toast('先填地址', 'error');
       return;
@@ -942,7 +974,7 @@ function openManualForm(kind) {
       state.settings.sync.accounts = result.accounts || [];
       renderCloudAccounts();
       closeModal();
-      toast(isFolder ? '同步文件夹已添加' : 'WebDAV 已添加');
+      toast(isOneDrive ? 'OneDrive 已添加' : isFolder ? '同步文件夹已添加' : '坚果云已添加');
     } catch (error) {
       toast('添加失败：' + error.message, 'error');
     }
@@ -956,13 +988,14 @@ function openSyncSheet() {
   const rows = accounts.length
     ? accounts.map((account) => {
         const isFolder = account.kind === 'folder';
+        const isOneDrive = account.kind === 'onedrive';
         const isWebdav = account.kind === 'webdav';
         const provider = providers.find((p) => p.id === account.provider) || { name: account.provider, accent: '#2F6BFF' };
-        const name = isFolder ? (account.displayName || '同步文件夹') : isWebdav ? (account.displayName || 'WebDAV') : (account.displayName || provider.name);
-        const accent = isFolder ? '#6B7280' : isWebdav ? '#0A59F7' : provider.accent;
-        const detail = isFolder || isWebdav ? (account.remote || '') : '已绑定';
-        const isLanzou = !isFolder && !isWebdav && account.provider === 'lanzou';
-        const actions = (isFolder || isWebdav || isLanzou)
+        const name = isFolder || isOneDrive ? (account.displayName || '同步文件夹') : isWebdav ? (account.displayName || 'WebDAV') : (account.displayName || provider.name);
+        const accent = isOneDrive ? '#0078D4' : isFolder ? '#6B7280' : isWebdav ? '#0A59F7' : provider.accent;
+        const detail = isFolder || isOneDrive || isWebdav ? (account.remote || '') : '已绑定';
+        const isLanzou = !isFolder && !isOneDrive && !isWebdav && account.provider === 'lanzou';
+        const actions = (isFolder || isOneDrive || isWebdav || isLanzou)
           ? `<button class="btn ghost" type="button" data-sheet-push="${account.id}">上传</button>` +
             `<button class="btn ghost" type="button" data-sheet-pull="${account.id}">下载</button>`
           : '<span class="sync-sheet-pending">上传适配器接入中</span>';

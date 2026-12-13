@@ -121,12 +121,19 @@ public sealed class SyncService
         string kind, string backend, string remote, string username, string password)
     {
         var document = LoadConfig();
+        var label = kind switch
+        {
+            "folder" => "同步文件夹",
+            "onedrive" => "OneDrive",
+            _ => "WebDAV",
+        };
+        var existing = document.Accounts.Count(account => account.Kind == kind);
         var account = new SyncAccount
         {
             Id = "a_" + Guid.NewGuid().ToString("N")[..10],
             Provider = kind,
             Kind = kind,
-            DisplayName = kind == "folder" ? "同步文件夹" : "WebDAV",
+            DisplayName = existing == 0 ? label : label + " " + (existing + 1),
             Backend = backend,
             Remote = remote,
             Username = username,

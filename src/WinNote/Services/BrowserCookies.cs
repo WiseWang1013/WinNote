@@ -64,15 +64,12 @@ public static class BrowserCookies
     {
         // 蓝奏云个人盘要同时有 ylogin + phpdisk_info（对照 YunX 的 requiredKeys）
         "lanzou" => new[] { "ylogin", "phpdisk_info" },
-        "quark" => new[] { "buser-u" },
         _ => Array.Empty<string>(),
     };
 
     public static string[] Domains(string providerId) => providerId switch
     {
         "lanzou" => new[] { "woozooo.com", "lanzou.com" },
-        "pan123" => new[] { "123pan.com" },
-        "quark" => new[] { "quark.cn" },
         _ => Array.Empty<string>(),
     };
 

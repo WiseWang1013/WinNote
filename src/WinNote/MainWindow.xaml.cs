@@ -1082,20 +1082,43 @@ public partial class MainWindow : Window
 
                 case "syncAddManualAccount":
                 {
-                    var kind = PayloadString(payload, "kind") == "folder" ? "folder" : "webdav";
+                    var rawKind = PayloadString(payload, "kind") ?? "webdav";
+                    var kind = rawKind == "folder" || rawKind == "onedrive" ? rawKind : "webdav";
                     var remote = (PayloadString(payload, "remote") ?? "").Trim();
                     if (string.IsNullOrWhiteSpace(remote))
                     {
-                        ReplyError(message, "远端地址不能为空。");
+                        ReplyError(message, kind == "folder" || kind == "onedrive" ? "文件夹路径不能为空。" : "远端地址不能为空。");
                         break;
                     }
+                    // OneDrive 只是本机文件夹：用户填 OneDrive 根目录，实际同步到它下面的 WinNote 子目录
+                    if (kind == "onedrive")
+                    {
+                        remote = Path.Combine(remote, "WinNote");
+                    }
+                    var backend = kind == "webdav" ? "webdav" : "folder";
                     var account = _sync.AddManualAccount(
                         kind,
-                        kind,
+                        backend,
                         remote,
                         PayloadString(payload, "username") ?? "",
                         PayloadString(payload, "password") ?? "");
                     Reply(message, new { accounts = _sync.ListAccounts(), added = account });
+                    break;
+                }
+
+                case "pickFolder":
+                {
+                    var dialog = new Microsoft.Win32.OpenFolderDialog
+                    {
+                        Title = "选择文件夹",
+                        Multiselect = false,
+                    };
+                    var initial = PayloadString(payload, "initial") ?? "";
+                    if (!string.IsNullOrWhiteSpace(initial) && Directory.Exists(initial))
+                    {
+                        dialog.InitialDirectory = initial;
+                    }
+                    Reply(message, new { path = dialog.ShowDialog(this) == true ? dialog.FolderName : "" });
                     break;
                 }
 

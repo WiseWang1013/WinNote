@@ -410,7 +410,7 @@
               <button class="btn primary" id="btnAddCloud" type="button">添加网盘</button>
             </div>
             <div class="cloud-account-grid" id="cloudAccountGrid"></div>
-            <p class="setting-note" id="cloudHint">支持蓝奏云、123 云盘、夸克网盘；同一个网盘可以绑定多个账号。</p>
+            <p class="setting-note" id="cloudHint">支持蓝奏云；坚果云 WebDAV；OneDrive / 同步文件夹。同一个网盘可以绑定多个账号。</p>
           </div>
 
           <div class="cloud-sync-step">
@@ -459,8 +459,7 @@
                 <p>点「添加网盘」→ 选网盘 → 在 WinNote 弹出的登录窗口里登录，登录成功后会自动检测并绑定，不用再点按钮。如果自动检测没反应，可以用窗口底部的「自动导入浏览器 Cookie」或「手动粘贴」。凭据只保存在本机，不上传。</p>
                 <ul>
                   <li><b>蓝奏云</b>：pc.woozooo.com，用账号密码登录，不要用第三方快捷登录。</li>
-                  <li><b>123 云盘</b>：www.123pan.com，支持账号密码或扫码登录。</li>
-                            <li>百度网盘登录风控较严，暂不提供。</li>
+                  <li>其它网盘暂不支持，登录入口里只保留蓝奏云。</li>
                 </ul>
               </div>
               <div class="cloud-guide-item">
@@ -473,7 +472,11 @@
                 </ol>
               </div>
               <div class="cloud-guide-item">
-                <b>③ 上传和下载的区别</b>
+                <b>③ OneDrive / 同步文件夹（不用登录）</b>
+                <p>点「添加网盘」→ 选 OneDrive → 选你本机的 OneDrive 文件夹（例如 <code>C:\Users\你\OneDrive</code>）。WinNote 会在里面建一个 <code>WinNote</code> 子文件夹做同步，OneDrive 客户端会自己把它传上云。上传 = 把笔记复制进那个文件夹；下载 = 从那个文件夹读回来。坚果云盘、Dropbox、iCloud Drive 这类本机同步盘，用「同步文件夹」同样能接。</p>
+              </div>
+              <div class="cloud-guide-item">
+                <b>④ 上传和下载的区别</b>
                 <p>上传 = 用本地覆盖云端；下载 = 用云端覆盖本地。覆盖前会自动备份到 <code>sync/backup</code>。第一次用建议先「上传」做一份云端底稿。</p>
               </div>
             </div>
