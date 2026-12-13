@@ -1063,14 +1063,12 @@ public partial class MainWindow : Window
                         ReplyError(message, "不支持的网盘。");
                         break;
                     }
-                    var login = new CloudLoginWindow(provider) { Owner = this };
-                    if (login.ShowDialog() != true || login.Result is null)
-                    {
-                        ReplyError(message, "已取消登录。");
-                        break;
-                    }
-                    var account = _sync.AddCloudAccount(provider, login.Result);
-                    Reply(message, new { accounts = _sync.ListAccounts(), added = account });
+                    // 不能在 WebView2 的消息回调里直接 ShowDialog：会在 WebView2 的消息循环里
+                    // 再套一个模态循环，新开的登录窗口初始化会卡十几秒甚至超时。
+                    // 延后到这条消息处理完之后再打开。
+                    _ = Dispatcher.BeginInvoke(
+                        new Action(() => OpenCloudLogin(provider, message)),
+                        System.Windows.Threading.DispatcherPriority.Normal);
                     break;
                 }
 
@@ -1973,6 +1971,29 @@ public partial class MainWindow : Window
         if (login.ShowDialog() == true && login.Result is not null)
         {
             _sync.AddCloudAccount(provider, login.Result);
+        }
+    }
+
+    /// <summary>
+    /// 从「添加网盘」进来的登录流程。和 OpenTestLogin 的区别是这里要回 JSON 给前端，
+    /// 所以由 Dispatcher 延后执行，避免在 WebView2 的消息回调里开模态窗口。
+    /// </summary>
+    private void OpenCloudLogin(CloudProvider provider, BridgeMessage message)
+    {
+        try
+        {
+            var login = new CloudLoginWindow(provider) { Owner = this };
+            if (login.ShowDialog() != true || login.Result is null)
+            {
+                ReplyError(message, "已取消登录。");
+                return;
+            }
+            var account = _sync.AddCloudAccount(provider, login.Result);
+            Reply(message, new { accounts = _sync.ListAccounts(), added = account });
+        }
+        catch (Exception ex)
+        {
+            ReplyError(message, ex.Message);
         }
     }
 
