@@ -98,6 +98,67 @@ public partial class BrowserLoginWindow : Window
         Close();
     }
 
+    private void Manual_Click(object sender, RoutedEventArgs e)
+    {
+        ManualPanel.Visibility = Visibility.Visible;
+        _timer.Stop();
+        StatusText.Text = "已暂停自动读取。粘贴 Cookie 后点「用这段 Cookie 绑定」。";
+        ManualBox.Focus();
+    }
+
+    private void ConfirmManual_Click(object sender, RoutedEventArgs e)
+    {
+        var text = ManualBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            StatusText.Text = "先粘贴 Cookie。";
+            return;
+        }
+        var cookies = new List<BrowserCookie>();
+        foreach (var part in text.Split(';'))
+        {
+            var index = part.IndexOf('=');
+            if (index <= 0)
+            {
+                continue;
+            }
+            var name = part[..index].Trim();
+            var value = part[(index + 1)..].Trim();
+            if (name.Length == 0)
+            {
+                continue;
+            }
+            cookies.Add(new BrowserCookie { Name = name, Value = value, Domain = "" });
+        }
+        if (cookies.Count == 0)
+        {
+            StatusText.Text = "没解析到 Cookie，格式应该是 name=value; name2=value2。";
+            return;
+        }
+        var required = BrowserCookies.RequiredCookie(_provider.Id);
+        if (required.Length > 0 && cookies.All(cookie => cookie.Name != required))
+        {
+            StatusText.Text = "这段 Cookie 里没有 " + required + "，可能不是登录后的 Cookie。";
+            return;
+        }
+
+        var payload = cookies.Select(cookie => new
+        {
+            name = cookie.Name,
+            value = cookie.Value,
+            domain = cookie.Domain,
+            path = "/",
+        });
+        Result = new CloudLoginResult
+        {
+            CookiesJson = JsonSerializer.Serialize(payload),
+            LocalStorageJson = "",
+            CapturedAt = DateTimeOffset.Now.ToString("o"),
+        };
+        DialogResult = true;
+        Close();
+    }
+
     private static void Log(string message)
     {
         try
