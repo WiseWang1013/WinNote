@@ -98,6 +98,16 @@ public static class LanzouCloudClient
             return test;
         }
 
+        var zipSize = new FileInfo(zipPath).Length;
+        if (zipSize > 100L * 1024 * 1024)
+        {
+            return new LanzouResult
+            {
+                Ok = false,
+                Error = $"数据压缩后约 {zipSize / 1024 / 1024} MB，超过蓝奏云免费账号 100 MB 单文件限制。",
+            };
+        }
+
         try
         {
             using var http = CreateHttp(cookieHeader);
