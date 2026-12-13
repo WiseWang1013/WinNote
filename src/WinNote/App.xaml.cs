@@ -49,17 +49,36 @@ public partial class App : Application
 
         if (Environment.GetEnvironmentVariable("WINNOTE_AUTO_LOGIN") == "1")
         {
-            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-            timer.Tick += (_, _) =>
+            var count = 1;
+            _ = int.TryParse(Environment.GetEnvironmentVariable("WINNOTE_AUTO_LOGIN_COUNT"), out count);
+            if (count < 1)
             {
-                timer.Stop();
-                if (MainWindow is MainWindow window)
-                {
-                    window.OpenTestLogin();
-                }
-            };
-            timer.Start();
+                count = 1;
+            }
+            ScheduleTestLogin(3, count);
         }
+    }
+
+    /// <summary>
+    /// 仅测试用：WINNOTE_AUTO_LOGIN=1 时自动打开内置登录窗口；
+    /// WINNOTE_AUTO_LOGIN_COUNT 大于 1 时会连续开关多次，方便测启动耗时。
+    /// </summary>
+    private void ScheduleTestLogin(int delaySeconds, int remaining)
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(delaySeconds) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (MainWindow is MainWindow window)
+            {
+                window.OpenTestLogin();
+            }
+            if (remaining > 1)
+            {
+                ScheduleTestLogin(2, remaining - 1);
+            }
+        };
+        timer.Start();
     }
 
     protected override void OnExit(ExitEventArgs e)

@@ -1,8 +1,13 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using WinNote.Models;
+using WinNote.Services;
 
 namespace WinNote;
 
@@ -13,12 +18,22 @@ public sealed class CloudLoginResult
     public string CapturedAt { get; set; } = "";
 }
 
+/// <summary>
+/// 内置登录窗口（对齐 YunX）：登录成功后自动检测并绑定，底部提供
+/// 「自动导入浏览器 Cookie」「手动粘贴」两个兜底入口，右上角是登录说明。
+/// </summary>
 public partial class CloudLoginWindow : Window
 {
     private static Task<CoreWebView2Environment>? _environmentTask;
     private static readonly object EnvironmentLock = new();
 
     private readonly CloudProvider _provider;
+    private readonly DispatcherTimer _pollTimer;
+    private readonly DispatcherTimer _finishHintTimer;
+
+    private bool _polling;
+    private bool _finished;
+    private DateTime _navigationCompletedAt = DateTime.MinValue;
 
     public CloudLoginResult? Result { get; private set; }
 
@@ -27,42 +42,164 @@ public partial class CloudLoginWindow : Window
         InitializeComponent();
         _provider = provider;
         Title = "登录 " + provider.Name;
-        ProviderName.Text = "登录 " + provider.Name;
-        ProviderHint.Text = "登录成功后点「完成登录」，凭据只保存在本机，不会上传。";
-        ShowInTaskbar = true;
+        ProviderName.Text = provider.Name + "登录";
+        ApplyAccent(provider.Accent);
+        HelpStep1.Text = "1. 在下方网页里用你的 " + provider.Name + " 账号登录，扫码或账号密码都可以；登录页跳转也会留在这个窗口里。";
+        HelpStep2.Text = "2. 登录成功后窗口会自动检测并绑定，不需要再点任何按钮。";
+        HelpStep3.Text = "3. 自动检测没反应时：先在 Edge / Chrome 里登录这个网盘并完全关闭浏览器，再点底部「自动导入浏览器 Cookie」；或者点「手动粘贴」把 Cookie 贴进来。";
+        HelpStep4.Text = "4. 登录凭据只保存在本机（Windows DPAPI 加密），不会上传到任何服务器。";
+
+        _pollTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _pollTimer.Tick += async (_, _) => await PollAsync();
+        _finishHintTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+        _finishHintTimer.Tick += (_, _) =>
+        {
+            _finishHintTimer.Stop();
+            ManualFinishButton.Visibility = Visibility.Visible;
+        };
+
         Loaded += OnLoaded;
-        Closed += (_, _) => Log("closed");
+        Closed += (_, _) =>
+        {
+            _pollTimer.Stop();
+            _finishHintTimer.Stop();
+        };
+        PreviewKeyDown += OnPreviewKeyDown;
+        Log("window created provider=" + provider.Id);
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             Log("loaded");
-            Activate();
-            Status.Text = "正在启动内置浏览器…";
-            var environment = await GetEnvironmentAsync();
-            Log("env ready");
-            await Browser.EnsureCoreWebView2Async(environment);
-            Log("core ready");
-            Browser.CoreWebView2.Settings.AreDevToolsEnabled = false;
-            Browser.CoreWebView2.Settings.IsStatusBarEnabled = false;
-            Browser.CoreWebView2.NavigationCompleted += (_, args) =>
+            BringToFront();
+            Log("front done");
+            SetBanner("正在启动内置浏览器…", false);
+            LoadingBar.Visibility = Visibility.Visible;
+            Log("ui ready");
+
+            // 先把窗口和提示画出来，再初始化 WebView2；否则控件初始化会占住 UI 线程，
+            // 用户看到的就是「窗口半天不出来」。
+            Log("paint wait start");
+            await Task.Delay(50);
+            Log("paint wait done");
+
+            var started = await StartBrowserAsync();
+            if (!started)
             {
-                Log($"nav success={args.IsSuccess} error={args.WebErrorStatus} url={Browser.CoreWebView2.Source}");
-                if (!args.IsSuccess)
-                {
-                    Status.Text = "页面加载失败（" + args.WebErrorStatus + "），检查网络后再试。";
-                }
-            };
-            Browser.CoreWebView2.Navigate(_provider.LoginUrl);
+                return;
+            }
+            LoadingBar.Visibility = Visibility.Collapsed;
+            Log("core ready " + watch.ElapsedMilliseconds + "ms");
+
+            var core = Browser.CoreWebView2;
+            core.Settings.AreDevToolsEnabled = false;
+            core.Settings.IsStatusBarEnabled = false;
+            core.NavigationCompleted += OnNavigationCompleted;
+            core.SourceChanged += (_, _) => UpdateBackState();
+            core.NewWindowRequested += OnNewWindowRequested;
+
+            // 每次「添加网盘」都从干净的登录状态开始，避免自动绑到上一次登录的账号，
+            // 这样同一个网盘才能绑定多个不同账号。
+            await ClearLoginStateAsync();
+            Log("cleared " + watch.ElapsedMilliseconds + "ms");
+
+            core.Navigate(_provider.LoginUrl);
             Log("navigate " + _provider.LoginUrl);
-            Status.Text = "请在上方页面登录；登录完成后再点「完成登录」。";
+            SetBanner("请在下方网页中登录，登录成功后自动检测", false);
+            _pollTimer.Start();
+            _finishHintTimer.Start();
         }
         catch (Exception ex)
         {
             Log("error " + ex);
-            Status.Text = "内置浏览器启动失败：" + ex.Message;
+            LoadingBar.Visibility = Visibility.Collapsed;
+            SetBanner("内置浏览器启动失败：" + ex.Message, true);
+        }
+    }
+
+    /// <summary>
+    /// 启动 WebView2。个别机器上 CreateAsync / EnsureCoreWebView2Async 会卡很久，
+    /// 这里带 15 秒超时并自动换一个环境重试一次，避免窗口永远停在「正在启动」。
+    /// </summary>
+    private async Task<bool> StartBrowserAsync()
+    {
+        if (await TryStartBrowserAsync(15000))
+        {
+            return true;
+        }
+
+        Log("browser start timeout, retry with fresh environment");
+        ResetEnvironment();
+        SetBanner("首次启动超时，正在重新启动内置浏览器…", false);
+        if (await TryStartBrowserAsync(15000))
+        {
+            return true;
+        }
+
+        LoadingBar.Visibility = Visibility.Collapsed;
+        SetBanner("内置浏览器启动超时：关掉窗口再点一次「添加网盘」，或直接用「手动粘贴」导入 Cookie。", true);
+        return false;
+    }
+
+    private async Task<bool> TryStartBrowserAsync(int timeoutMs)
+    {
+        try
+        {
+            var init = CreateAndEnsureAsync();
+            var completed = await Task.WhenAny(init, Task.Delay(timeoutMs));
+            if (completed != init)
+            {
+                return false;
+            }
+            await init;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log("browser start error " + ex);
+            return false;
+        }
+    }
+
+    private async Task CreateAndEnsureAsync()
+    {
+        var environment = await GetEnvironmentAsync();
+        Log("env ready");
+        await Browser.EnsureCoreWebView2Async(environment);
+        Log("ensure done");
+    }
+
+    private static void ResetEnvironment()
+    {
+        lock (EnvironmentLock)
+        {
+            _environmentTask = null;
+        }
+    }
+
+    /// <summary>
+    /// 提前把 WebView2 环境拉起来（打开「添加网盘」选择框时调用），
+    /// 这样点进具体网盘时只剩创建控件和加载页面，能把冷启动的几秒提前吃掉。
+    /// </summary>
+    public static void Prewarm()
+    {
+        _ = PrewarmAsync();
+    }
+
+    private static async Task PrewarmAsync()
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            await GetEnvironmentAsync();
+            Log("prewarm env ready " + watch.ElapsedMilliseconds + "ms");
+        }
+        catch (Exception ex)
+        {
+            Log("prewarm error " + ex.Message);
         }
     }
 
@@ -92,57 +229,615 @@ public partial class CloudLoginWindow : Window
         }
     }
 
-    private async void Capture_Click(object sender, RoutedEventArgs e)
+    private async Task ClearLoginStateAsync()
     {
         try
         {
-            Status.Text = "正在读取登录凭据…";
-            var cookies = new List<object>();
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var url in _provider.CookieUrls)
-            {
-                var list = await Browser.CoreWebView2.CookieManager.GetCookiesAsync(url);
-                foreach (var cookie in list)
-                {
-                    var key = cookie.Name + "|" + cookie.Domain + "|" + cookie.Path;
-                    if (!seen.Add(key))
-                    {
-                        continue;
-                    }
-                    cookies.Add(new
-                    {
-                        name = cookie.Name,
-                        value = cookie.Value,
-                        domain = cookie.Domain,
-                        path = cookie.Path,
-                        secure = cookie.IsSecure,
-                        httpOnly = cookie.IsHttpOnly,
-                    });
-                }
-            }
-
-            if (cookies.Count == 0)
-            {
-                Status.Text = "还没拿到登录 Cookie，请先在页面里完成登录。";
-                return;
-            }
-
-            var localStorage = await Browser.CoreWebView2.ExecuteScriptAsync(
-                "JSON.stringify(Object.fromEntries(Object.entries(localStorage)))");
-
-            Result = new CloudLoginResult
-            {
-                CookiesJson = JsonSerializer.Serialize(cookies),
-                LocalStorageJson = localStorage,
-                CapturedAt = DateTimeOffset.Now.ToString("o"),
-            };
-            DialogResult = true;
-            Close();
+            await Browser.CoreWebView2.Profile.ClearBrowsingDataAsync(
+                CoreWebView2BrowsingDataKinds.Cookies | CoreWebView2BrowsingDataKinds.AllDomStorage);
+            return;
         }
         catch (Exception ex)
         {
-            Status.Text = "抓取失败：" + ex.Message;
+            Log("clear browsing data failed " + ex.Message);
         }
+
+        try
+        {
+            Browser.CoreWebView2.CookieManager.DeleteAllCookies();
+        }
+        catch (Exception ex)
+        {
+            Log("delete cookies failed " + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// 有些网盘的「登录」是 target=_blank 打开新窗口，默认会弹出一个系统窗口，
+    /// Cookie 虽然在同一个 profile 里，但用户会以为登录跳出去了；这里统一改在主窗口内打开。
+    /// </summary>
+    private void OnNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs args)
+    {
+        args.Handled = true;
+        Log("new window " + args.Uri);
+        try
+        {
+            Browser.CoreWebView2?.Navigate(args.Uri);
+        }
+        catch
+        {
+            // ignored
+        }
+    }
+
+    private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs args)
+    {
+        _navigationCompletedAt = DateTime.Now;
+        UpdateBackState();
+        Log($"nav success={args.IsSuccess} error={args.WebErrorStatus} url={Browser.CoreWebView2?.Source}");
+        if (!args.IsSuccess)
+        {
+            SetBanner("页面加载失败（" + args.WebErrorStatus + "），检查网络后再试。", true);
+            return;
+        }
+        SetBanner("请在下方网页中登录，登录成功后自动检测", false);
+    }
+
+    private async Task PollAsync()
+    {
+        if (_polling || _finished || OverlayVisible || Browser.CoreWebView2 is null)
+        {
+            return;
+        }
+        if (_navigationCompletedAt == DateTime.MinValue ||
+            (DateTime.Now - _navigationCompletedAt).TotalMilliseconds < 1500)
+        {
+            return;
+        }
+
+        _polling = true;
+        try
+        {
+            var cookies = await ReadCookiesAsync();
+            if (cookies.Count == 0)
+            {
+                return;
+            }
+            var localStorage = await ReadLocalStorageAsync();
+            if (!IsLoggedIn(cookies, localStorage))
+            {
+                return;
+            }
+
+            _finished = true;
+            _pollTimer.Stop();
+            _finishHintTimer.Stop();
+            SetBanner("已检测到登录状态，正在保存凭据…", false);
+            Log("login detected cookies=" + cookies.Count);
+            await Task.Delay(450);
+            BindAndClose(cookies, localStorage);
+        }
+        catch (Exception ex)
+        {
+            Log("poll error " + ex.Message);
+        }
+        finally
+        {
+            _polling = false;
+        }
+    }
+
+    private async Task<List<CookieRecord>> ReadCookiesAsync()
+    {
+        var list = new List<CookieRecord>();
+        var core = Browser.CoreWebView2;
+        if (core is null)
+        {
+            return list;
+        }
+
+        // 登录页经常跳转到 accounts.* / passport.* 之类的新域名，
+        // 所以先取这个 profile 下的全部 Cookie，再按网盘域名过滤，避免换域名后就检测不到。
+        List<CoreWebView2Cookie> items;
+        try
+        {
+            items = await core.CookieManager.GetCookiesAsync("");
+        }
+        catch
+        {
+            return list;
+        }
+
+        var suffixes = BrowserCookies.Domains(_provider.Id);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var cookie in items)
+        {
+            if (string.IsNullOrEmpty(cookie.Value) || !DomainMatches(cookie.Domain, suffixes))
+            {
+                continue;
+            }
+            var key = cookie.Name + "|" + cookie.Domain + "|" + cookie.Path;
+            if (!seen.Add(key))
+            {
+                continue;
+            }
+            list.Add(new CookieRecord
+            {
+                Name = cookie.Name,
+                Value = cookie.Value,
+                Domain = cookie.Domain,
+                Path = cookie.Path,
+                Secure = cookie.IsSecure,
+                HttpOnly = cookie.IsHttpOnly,
+            });
+        }
+        return list;
+    }
+
+    private static bool DomainMatches(string cookieDomain, string[] suffixes)
+    {
+        if (suffixes.Length == 0)
+        {
+            return true;
+        }
+        var domain = cookieDomain.TrimStart('.');
+        foreach (var suffix in suffixes)
+        {
+            if (domain.Equals(suffix, StringComparison.OrdinalIgnoreCase) ||
+                domain.EndsWith("." + suffix, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private async Task<string> ReadLocalStorageAsync()
+    {
+        try
+        {
+            var raw = await Browser.CoreWebView2.ExecuteScriptAsync(
+                "JSON.stringify(Object.fromEntries(Object.entries(localStorage)))");
+            return raw ?? "";
+        }
+        catch
+        {
+            return "";
+        }
+    }
+
+    private bool IsLoggedIn(List<CookieRecord> cookies, string localStorage)
+    {
+        var names = BrowserCookies.LoginCookieNames(_provider.Id);
+        if (names.Length > 0)
+        {
+            return cookies.Any(cookie =>
+                names.Contains(cookie.Name, StringComparer.OrdinalIgnoreCase));
+        }
+
+        var lowered = localStorage.ToLowerInvariant();
+        var hasToken = lowered.Contains("\"token\"") ||
+                       lowered.Contains("access_token") ||
+                       lowered.Contains("refresh_token") ||
+                       lowered.Contains("\"userinfo\"");
+        return cookies.Count >= 3 && hasToken;
+    }
+
+    private async void ImportBrowserCookies_Click(object sender, RoutedEventArgs e)
+    {
+        if (_finished)
+        {
+            return;
+        }
+
+        var browserId = BrowserCookies.DefaultBrowserId();
+        var browserName = BrowserCookies.DefaultBrowserName(browserId);
+        ImportButton.IsEnabled = false;
+        SetBanner("正在读取 " + browserName + " 的登录 Cookie…", false);
+        try
+        {
+            var found = await Task.Run(() => BrowserCookies.Read(browserId, BrowserCookies.Domains(_provider.Id)));
+            var names = BrowserCookies.LoginCookieNames(_provider.Id);
+            var usable = found
+                .Where(cookie => !string.IsNullOrWhiteSpace(cookie.Value))
+                .Where(cookie => names.Length == 0 ||
+                                 names.Contains(cookie.Name, StringComparer.OrdinalIgnoreCase))
+                .Select(cookie => new CookieRecord
+                {
+                    Name = cookie.Name,
+                    Value = cookie.Value,
+                    Domain = cookie.Domain,
+                    Path = cookie.Path,
+                    Secure = cookie.Secure,
+                    HttpOnly = cookie.HttpOnly,
+                })
+                .ToList();
+
+            Log("browser import browser=" + browserId + " cookies=" + found.Count + " usable=" + usable.Count);
+            if (usable.Count == 0)
+            {
+                SetBanner("没读到 " + _provider.Name + " 的登录 Cookie：先在 " + browserName +
+                          " 里登录并完全关闭浏览器，或改用「手动粘贴」。", true);
+                return;
+            }
+
+            _finished = true;
+            _pollTimer.Stop();
+            _finishHintTimer.Stop();
+            Log("bind from browser cookies=" + usable.Count);
+            BindAndClose(usable, "");
+        }
+        catch (Exception ex)
+        {
+            Log("browser import error " + ex);
+            SetBanner("读取浏览器 Cookie 失败：" + ex.Message, true);
+        }
+        finally
+        {
+            ImportButton.IsEnabled = true;
+        }
+    }
+
+    private void OpenManual_Click(object sender, RoutedEventArgs e)
+    {
+        Log("manual click");
+        HelpOverlay.Visibility = Visibility.Collapsed;
+        ManualError.Visibility = Visibility.Collapsed;
+        ManualOverlay.Visibility = Visibility.Visible;
+        Browser.Visibility = Visibility.Collapsed;
+        ManualBox.Focus();
+        ManualBox.SelectAll();
+    }
+
+    private void CloseManual_Click(object sender, RoutedEventArgs e)
+    {
+        HideManualOverlay();
+    }
+
+    private void HideManualOverlay()
+    {
+        ManualOverlay.Visibility = Visibility.Collapsed;
+        SyncBrowserVisibility();
+    }
+
+    private void SyncBrowserVisibility()
+    {
+        Browser.Visibility = OverlayVisible ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void ManualBind_Click(object sender, RoutedEventArgs e)
+    {
+        if (_finished)
+        {
+            return;
+        }
+
+        var parsed = ParseCookies(ManualBox.Text ?? "");
+        if (parsed.Count == 0)
+        {
+            ShowManualError("没有解析到 Cookie，格式应为 name=value; name2=value2，也可以直接粘贴 Cookie 请求头。");
+            return;
+        }
+
+        var names = BrowserCookies.LoginCookieNames(_provider.Id);
+        if (names.Length > 0 &&
+            !parsed.Any(cookie => names.Contains(cookie.Name, StringComparer.OrdinalIgnoreCase)))
+        {
+            ShowManualError("这段 Cookie 里没有 " + string.Join(" / ", names) + "，可能不是登录后的 Cookie。");
+            return;
+        }
+
+        _finished = true;
+        _pollTimer.Stop();
+        _finishHintTimer.Stop();
+        Log("bind from manual cookies=" + parsed.Count);
+        BindAndClose(parsed, "");
+    }
+
+    private void ShowManualError(string message)
+    {
+        ManualError.Text = message;
+        ManualError.Visibility = Visibility.Visible;
+    }
+
+    private async void ManualFinish_Click(object sender, RoutedEventArgs e)
+    {
+        if (_finished)
+        {
+            return;
+        }
+        var cookies = await ReadCookiesAsync();
+        if (cookies.Count == 0)
+        {
+            SetBanner("还没读到任何 Cookie，请先在网页里完成登录。", true);
+            return;
+        }
+        _finished = true;
+        _pollTimer.Stop();
+        _finishHintTimer.Stop();
+        Log("manual finish cookies=" + cookies.Count);
+        BindAndClose(cookies, await ReadLocalStorageAsync());
+    }
+
+    private void Help_Click(object sender, RoutedEventArgs e)
+    {
+        Log("help click");
+        ManualOverlay.Visibility = Visibility.Collapsed;
+        HelpOverlay.Visibility = Visibility.Visible;
+        Browser.Visibility = Visibility.Collapsed;
+        Log("help shown overlay=" + HelpOverlay.Visibility + " browser=" + Browser.Visibility);
+    }
+
+    private void CloseHelp_Click(object sender, RoutedEventArgs e)
+    {
+        HelpOverlay.Visibility = Visibility.Collapsed;
+        SyncBrowserVisibility();
+    }
+
+    private void Back_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (Browser.CoreWebView2?.CanGoBack == true)
+            {
+                Browser.CoreWebView2.GoBack();
+            }
+        }
+        catch
+        {
+            // ignored
+        }
+    }
+
+    private void UpdateBackState()
+    {
+        var canGoBack = Browser.CoreWebView2?.CanGoBack == true;
+        BackButton.IsEnabled = canGoBack;
+    }
+
+    private bool OverlayVisible =>
+        HelpOverlay.Visibility == Visibility.Visible || ManualOverlay.Visibility == Visibility.Visible;
+
+    private void BindAndClose(IEnumerable<CookieRecord> cookies, string localStorageJson)
+    {
+        var payload = cookies.Select(cookie => new
+        {
+            name = cookie.Name,
+            value = cookie.Value,
+            domain = cookie.Domain,
+            path = cookie.Path,
+            secure = cookie.Secure,
+            httpOnly = cookie.HttpOnly,
+        }).ToList();
+
+        Result = new CloudLoginResult
+        {
+            CookiesJson = JsonSerializer.Serialize(payload),
+            LocalStorageJson = localStorageJson,
+            CapturedAt = DateTimeOffset.Now.ToString("o"),
+        };
+
+        try
+        {
+            DialogResult = true;
+        }
+        catch
+        {
+            // 非 ShowDialog 打开时没有 DialogResult
+        }
+        Close();
+    }
+
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape)
+        {
+            return;
+        }
+
+        if (ManualOverlay.Visibility == Visibility.Visible)
+        {
+            HideManualOverlay();
+            e.Handled = true;
+            return;
+        }
+        if (HelpOverlay.Visibility == Visibility.Visible)
+        {
+            HelpOverlay.Visibility = Visibility.Collapsed;
+            SyncBrowserVisibility();
+            e.Handled = true;
+            return;
+        }
+        if (!_finished)
+        {
+            Close();
+            e.Handled = true;
+        }
+    }
+
+    private void SetBanner(string text, bool warn)
+    {
+        BannerText.Text = text;
+        BannerIcon.Foreground = warn
+            ? new SolidColorBrush(Color.FromRgb(0xC2, 0x41, 0x0C))
+            : (Brush)Resources["AccentBrush"];
+        Banner.Background = warn
+            ? new SolidColorBrush(Color.FromRgb(0xFF, 0xF4, 0xEA))
+            : new SolidColorBrush(Color.FromRgb(0xF1, 0xF4, 0xF9));
+    }
+
+    private void ApplyAccent(string hex)
+    {
+        try
+        {
+            if (ColorConverter.ConvertFromString(hex) is Color color)
+            {
+                Resources["AccentBrush"] = new SolidColorBrush(color);
+            }
+        }
+        catch
+        {
+            // ignored
+        }
+    }
+
+    private static List<CookieRecord> ParseCookies(string text)
+    {
+        var result = new List<CookieRecord>();
+        text = (text ?? "").Trim();
+        if (text.Length == 0)
+        {
+            return result;
+        }
+
+        if (text.StartsWith("[", StringComparison.Ordinal))
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(text);
+                foreach (var element in document.RootElement.EnumerateArray())
+                {
+                    var name = ReadJsonString(element, "name");
+                    var value = ReadJsonString(element, "value");
+                    if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(value))
+                    {
+                        continue;
+                    }
+                    result.Add(new CookieRecord
+                    {
+                        Name = name.Trim(),
+                        Value = value.Trim(),
+                        Domain = ReadJsonString(element, "domain").Trim(),
+                        Path = string.IsNullOrWhiteSpace(ReadJsonString(element, "path"))
+                            ? "/"
+                            : ReadJsonString(element, "path"),
+                    });
+                }
+                if (result.Count > 0)
+                {
+                    return result;
+                }
+            }
+            catch
+            {
+                // 不是 JSON，按请求头解析
+            }
+        }
+
+        if (text.StartsWith("cookie", StringComparison.OrdinalIgnoreCase))
+        {
+            var colon = text.IndexOf(':');
+            if (colon >= 0)
+            {
+                text = text[(colon + 1)..];
+            }
+        }
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var part in text.Split(new[] { ';', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var index = part.IndexOf('=');
+            if (index <= 0)
+            {
+                continue;
+            }
+            var name = part[..index].Trim().Trim('"');
+            var value = part[(index + 1)..].Trim().Trim('"');
+            if (name.Length == 0 || value.Length == 0)
+            {
+                continue;
+            }
+            if (name.Equals("path", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("domain", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("expires", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("max-age", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("samesite", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("secure", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("httponly", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            if (!seen.Add(name))
+            {
+                continue;
+            }
+            result.Add(new CookieRecord { Name = name, Value = value, Domain = "", Path = "/" });
+        }
+        return result;
+    }
+
+    private static string ReadJsonString(JsonElement element, string name)
+    {
+        foreach (var property in element.EnumerateObject())
+        {
+            if (!property.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            return property.Value.ValueKind == JsonValueKind.String
+                ? property.Value.GetString() ?? ""
+                : "";
+        }
+        return "";
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    /// <summary>
+    /// 登录窗口是主窗口的模态子窗口，偶尔会被主窗口压在后面；
+    /// 这里强制顶到最前面，避免用户以为「窗口没打开」。
+    /// </summary>
+    private void BringToFront()
+    {
+        try
+        {
+            Activate();
+            var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            if (handle != IntPtr.Zero)
+            {
+                SetForegroundWindow(handle);
+            }
+        }
+        catch
+        {
+            // ignored
+        }
+    }
+
+    private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState == MouseButtonState.Pressed)
+        {
+            try
+            {
+                DragMove();
+            }
+            catch
+            {
+                // ignored
+            }
+        }
+    }
+
+    private void BtnMin_Click(object sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState.Minimized;
+    }
+
+    private void BtnClose_Click(object sender, RoutedEventArgs e)
+    {
+        Close();
+    }
+
+    private sealed class CookieRecord
+    {
+        public string Name { get; init; } = "";
+        public string Value { get; init; } = "";
+        public string Domain { get; init; } = "";
+        public string Path { get; init; } = "/";
+        public bool Secure { get; init; }
+        public bool HttpOnly { get; init; }
     }
 
     private static void Log(string message)
@@ -159,3 +854,4 @@ public partial class CloudLoginWindow : Window
         }
     }
 }
+

@@ -2,37 +2,353 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
-        Title="登录网盘" Width="920" Height="720"
-        WindowStartupLocation="CenterOwner" Background="#F4F5F7"
-        FontFamily="Microsoft YaHei UI">
+        Title="登录网盘"
+        Width="980" Height="780"
+        MinWidth="760" MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        Background="#F4F5F7"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        FontFamily="Microsoft YaHei UI"
+        Icon="Assets/app.ico">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0"
+                      ResizeBorderThickness="6"
+                      GlassFrameThickness="0"
+                      CornerRadius="0"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="AccentBrush" Color="#2F6BFF" />
+        <SolidColorBrush x:Key="InkBrush" Color="#1F2329" />
+        <SolidColorBrush x:Key="SubBrush" Color="#8A9099" />
+        <SolidColorBrush x:Key="LineBrush" Color="#E9EBF0" />
+
+        <Style x:Key="ChromeButton" TargetType="Button">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#3A4150" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F0F1F4" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E4E7EE" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CloseChromeButton" TargetType="Button" BasedOn="{StaticResource ChromeButton}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E81123" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F0F2F6" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E4E7EE" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.3" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="OutlineButton" TargetType="Button">
+            <Setter Property="Height" Value="44" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="#2A3140" />
+            <Setter Property="Background" Value="#FFFFFF" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="#D7DCE6" BorderThickness="1" CornerRadius="10">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F7F9FF" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#B8C6E8" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#EEF3FF" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Padding" Value="20,0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.9" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.78" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="GhostButton" TargetType="Button">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="#4B5563" />
+            <Setter Property="Background" Value="#FFFFFF" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="#D7DCE6" BorderThickness="1" CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F5F7FA" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="LinkButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="32" />
+            <RowDefinition Height="54" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="#FFFFFF" BorderBrush="#E6E8EC" BorderThickness="0,0,0,1" Padding="20,14">
-            <StackPanel>
-                <TextBlock x:Name="ProviderName" FontSize="18" FontWeight="SemiBold" Foreground="#1F2329" Text="网盘登录"/>
-                <TextBlock x:Name="ProviderHint" Margin="0,4,0,0" FontSize="12" Foreground="#8A9099"
-                           Text="在下方页面完成登录，然后点「完成登录」，WinNote 会自动保存凭据。"/>
-            </StackPanel>
-        </Border>
-
-        <wv2:WebView2 x:Name="Browser" Grid.Row="1" Margin="0"/>
-
-        <Border Grid.Row="2" Background="#FFFFFF" BorderBrush="#E6E8EC" BorderThickness="0,1,0,0" Padding="20,12">
-            <Grid>
-                <TextBlock x:Name="Status" VerticalAlignment="Center" FontSize="12" Foreground="#8A9099"
-                           Text="等待登录…"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Content="取消" Width="88" Height="34" Margin="0,0,10,0" IsCancel="True"
-                            Background="#F2F3F5" BorderThickness="0" Cursor="Hand"/>
-                    <Button Content="完成登录" Width="112" Height="34" Click="Capture_Click"
-                            Background="#2F6BFF" Foreground="#FFFFFF" BorderThickness="0" Cursor="Hand"/>
+        <!-- 标题栏 -->
+        <Border Grid.Row="0" Background="#FFFFFF" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1"
+                MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+            <Grid Margin="12,0,4,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="Assets/app.png" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock Text="备忘录" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}"
+                               Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="· 登录网盘" FontSize="12" Foreground="{StaticResource SubBrush}"
+                               Margin="6,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button x:Name="BtnMin" Style="{StaticResource ChromeButton}" Click="BtnMin_Click" ToolTip="最小化">
+                        <TextBlock Text="&#xE921;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" />
+                    </Button>
+                    <Button x:Name="BtnClose" Style="{StaticResource CloseChromeButton}" Click="BtnClose_Click" ToolTip="关闭">
+                        <TextBlock Text="&#xE8BB;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" />
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
+
+        <!-- 返回 + 网盘名 + 登录说明 -->
+        <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+            <Grid Margin="14,0">
+                <Button x:Name="BackButton" Style="{StaticResource IconButton}" HorizontalAlignment="Left"
+                        Click="Back_Click" ToolTip="后退">
+                    <TextBlock Text="&#xE72B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Foreground="#3A4150" />
+                </Button>
+                <TextBlock x:Name="ProviderName" Text="网盘登录" FontSize="19" FontWeight="SemiBold"
+                           Foreground="{StaticResource InkBrush}" VerticalAlignment="Center" Margin="44,0,60,0" />
+                <Button x:Name="HelpButton" Style="{StaticResource IconButton}" HorizontalAlignment="Right"
+                        Click="Help_Click" ToolTip="登录说明">
+                    <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Foreground="#5A6270" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- 提示条 -->
+        <Border x:Name="Banner" Grid.Row="2" Background="#F1F4F9" Padding="18,10">
+            <Grid>
+                <DockPanel LastChildFill="True">
+                    <Button x:Name="ManualFinishButton" DockPanel.Dock="Right" Style="{StaticResource LinkButton}"
+                            Content="已登录？手动完成" Click="ManualFinish_Click" Visibility="Collapsed" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="BannerIcon" Text="&#xE701;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                   FontSize="14" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="BannerText" Text="请在下方网页中登录，登录成功后自动检测"
+                                   FontSize="12.5" Foreground="#3E4756" Margin="8,0,0,0"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </DockPanel>
+                <ProgressBar x:Name="LoadingBar" Height="2" IsIndeterminate="True" Visibility="Collapsed"
+                             VerticalAlignment="Bottom" Margin="0,8,0,-2" Foreground="{DynamicResource AccentBrush}"
+                             Background="#DDE4F2" BorderThickness="0" />
+            </Grid>
+        </Border>
+
+        <wv2:WebView2 x:Name="Browser" Grid.Row="3" />
+
+        <!-- 底部：自动导入 / 手动粘贴 -->
+        <Border Grid.Row="4" Background="#FFFFFF" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="16,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" x:Name="ImportButton" Style="{StaticResource OutlineButton}" Click="ImportBrowserCookies_Click">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <TextBlock Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
+                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="自动导入浏览器 Cookie" FontSize="13" Foreground="#2A3140"
+                                   Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" x:Name="ManualButton" Style="{StaticResource OutlineButton}" Click="OpenManual_Click">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <TextBlock Text="&#xE77F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
+                                   Foreground="#5A6270" VerticalAlignment="Center" />
+                        <TextBlock Text="手动粘贴" FontSize="13" Foreground="#2A3140"
+                                   Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- 登录说明 -->
+        <Grid x:Name="HelpOverlay" Grid.RowSpan="5" Background="#73000000" Visibility="Collapsed">
+            <Border Width="560" Background="#FFFFFF" CornerRadius="16" Padding="30,26"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="30" ShadowDepth="8" Opacity="0.25" Color="#000000" />
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="22"
+                               Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" />
+                    <TextBlock Text="登录说明" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}"
+                               HorizontalAlignment="Center" Margin="0,12,0,0" />
+                    <StackPanel Margin="4,20,4,0">
+                        <TextBlock x:Name="HelpStep1" TextWrapping="Wrap" FontSize="13" LineHeight="23"
+                                   Foreground="#4A5261" Margin="0,0,0,10" />
+                        <TextBlock x:Name="HelpStep2" TextWrapping="Wrap" FontSize="13" LineHeight="23"
+                                   Foreground="#4A5261" Margin="0,0,0,10" />
+                        <TextBlock x:Name="HelpStep3" TextWrapping="Wrap" FontSize="13" LineHeight="23"
+                                   Foreground="#4A5261" Margin="0,0,0,10" />
+                        <TextBlock x:Name="HelpStep4" TextWrapping="Wrap" FontSize="13" LineHeight="23"
+                                   Foreground="#4A5261" />
+                    </StackPanel>
+                    <Button x:Name="HelpCloseButton" Content="知道了" Style="{StaticResource PrimaryButton}" Width="120"
+                            HorizontalAlignment="Right" Margin="0,22,0,0" Click="CloseHelp_Click" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 手动粘贴 -->
+        <Grid x:Name="ManualOverlay" Grid.RowSpan="5" Background="#73000000" Visibility="Collapsed">
+            <Border Width="600" Background="#FFFFFF" CornerRadius="16" Padding="28,24"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="30" ShadowDepth="8" Opacity="0.25" Color="#000000" />
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="手动粘贴 Cookie" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+                    <TextBlock TextWrapping="Wrap" FontSize="12.5" LineHeight="21" Foreground="#6B7280" Margin="0,10,0,0"
+                               Text="先在浏览器里登录这个网盘，按 F12 → 网络（Network）→ 刷新页面 → 点一个该网盘的请求 → 把 Request Headers 里 Cookie 的整行内容复制到下面。" />
+                    <TextBox x:Name="ManualBox" Height="150" Margin="0,14,0,0" AcceptsReturn="True"
+                             TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                             FontFamily="Consolas" FontSize="12"
+                             Background="#FFFFFF" BorderBrush="#D6D9E0" BorderThickness="1" Padding="10"
+                             VerticalContentAlignment="Top" />
+                    <TextBlock x:Name="ManualError" TextWrapping="Wrap" FontSize="12" Foreground="#C2410C"
+                               Margin="0,8,0,0" Visibility="Collapsed" />
+                    <Grid Margin="0,20,0,0">
+                        <Button x:Name="ManualCancelButton" Content="取消" Style="{StaticResource GhostButton}" Width="96" HorizontalAlignment="Left"
+                                Click="CloseManual_Click" />
+                        <Button x:Name="ManualBindButton" Content="用这段 Cookie 绑定" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right"
+                                Click="ManualBind_Click" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

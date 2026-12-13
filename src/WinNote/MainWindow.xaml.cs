@@ -1054,6 +1054,13 @@ public partial class MainWindow : Window
                     break;
                 }
 
+                case "syncPrewarmLogin":
+                {
+                    CloudLoginWindow.Prewarm();
+                    Reply(message, new { ok = true });
+                    break;
+                }
+
                 case "syncAddAccount":
                 {
                     var providerId = PayloadString(payload, "provider") ?? "";
@@ -1970,7 +1977,10 @@ public partial class MainWindow : Window
             return;
         }
         var login = new CloudLoginWindow(provider) { Owner = this };
-        login.ShowDialog();
+        if (login.ShowDialog() == true && login.Result is not null)
+        {
+            _sync.AddCloudAccount(provider, login.Result);
+        }
     }
 
     private object BuildSyncPayload()    {

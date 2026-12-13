@@ -56,11 +56,23 @@ public static class BrowserCookies
         _ => "",
     };
 
+    /// <summary>
+    /// 登录成功后才会出现的会话 Cookie。用于内置登录窗口的自动检测：
+    /// 网页里出现其中任意一个，就认为登录完成。没有列出的网盘走 localStorage 里的 token 判断。
+    /// </summary>
+    public static string[] LoginCookieNames(string providerId) => providerId switch
+    {
+        "lanzou" => new[] { "phpdisk_info" },
+        "quark" => new[] { "__puus" },
+        "onedrive" => new[] { "MSPAuth", "RPSSecAuth" },
+        _ => Array.Empty<string>(),
+    };
+
     public static string[] Domains(string providerId) => providerId switch
     {
         "lanzou" => new[] { "woozooo.com", "lanzou.com" },
         "pan123" => new[] { "123pan.com" },
-        "aliyun" => new[] { "alipan.com", "aliyundrive.com" },
+        "aliyun" => new[] { "alipan.com", "aliyundrive.com", "aliyun.com" },
         "quark" => new[] { "quark.cn" },
         "onedrive" => new[] { "live.com", "microsoft.com", "onedrive.com" },
         _ => Array.Empty<string>(),
