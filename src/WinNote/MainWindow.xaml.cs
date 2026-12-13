@@ -1182,7 +1182,57 @@ public partial class MainWindow : Window
                     }
                     if (account.Kind == "cloud")
                     {
-                        ReplyError(message, "这个网盘的上传适配器还没接好，先用 WebDAV 或同步文件夹。");
+                        if (account.Provider != "lanzou")
+                        {
+                            ReplyError(message, "这个网盘的下载适配器还没接好，先用蓝奏云、WebDAV 或同步文件夹。");
+                            break;
+                        }
+                        if (_store.IsPrivate && _store.IsLocked)
+                        {
+                            ReplyError(message, "私密数据文件夹已锁定，先解锁再下载。");
+                            break;
+                        }
+                        var cloudSecret = _sync.LoadAccountSecret(account.Id);
+                        var cloudCookies = "";
+                        try
+                        {
+                            using var secretDoc = JsonDocument.Parse(cloudSecret);
+                            cloudCookies = secretDoc.RootElement.TryGetProperty("cookies", out var cookiesValue)
+                                ? cookiesValue.GetString() ?? ""
+                                : "";
+                        }
+                        catch
+                        {
+                            // ignored
+                        }
+                        var cloudStaging = _sync.StagingDir(account.Id);
+                        if (Directory.Exists(cloudStaging))
+                        {
+                            Directory.Delete(cloudStaging, true);
+                        }
+                        Directory.CreateDirectory(cloudStaging);
+                        var zipName = "WinNote-" + _profiles.ActiveId + ".zip";
+                        var download = await LanzouCloudClient.DownloadAsync(
+                            LanzouCloudClient.CookieHeader(cloudCookies), zipName, cloudStaging, CancellationToken.None);
+                        if (!download.Ok)
+                        {
+                            ReplyError(message, download.Error ?? "蓝奏云下载失败");
+                            break;
+                        }
+                        var cloudApplied = _sync.ApplyPull(_store.DataDir, cloudStaging);
+                        _store.SwitchTo(_store.DataDir);
+                        DataMigration.Ensure(_store.DataDir);
+                        _importer = new ImportService(_store.ImagesDir);
+                        _theme = _store.Theme;
+                        ApplyTheme(_theme);
+                        RemapMediaHosts();
+                        Reply(message, new
+                        {
+                            reload = true,
+                            downloaded = download.Downloaded,
+                            copied = cloudApplied.copied,
+                            removed = cloudApplied.removed,
+                        });
                         break;
                     }
                     if (_store.IsPrivate && !_store.IsLocked)

@@ -964,8 +964,7 @@ function openSyncSheet() {
         const isLanzou = !isFolder && !isWebdav && account.provider === 'lanzou';
         const actions = (isFolder || isWebdav || isLanzou)
           ? `<button class="btn ghost" type="button" data-sheet-push="${account.id}">上传</button>` +
-            (isLanzou ? '<span class="sync-sheet-pending">下载开发中</span>'
-              : `<button class="btn ghost" type="button" data-sheet-pull="${account.id}">下载</button>`)
+            `<button class="btn ghost" type="button" data-sheet-pull="${account.id}">下载</button>`
           : '<span class="sync-sheet-pending">上传适配器接入中</span>';
         return `<div class="sync-sheet-row">
           <span class="cloud-dot" style="background:${accent}"></span>
