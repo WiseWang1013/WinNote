@@ -218,6 +218,7 @@ function cacheDom() {
     'btnSaveTranslation', 'btnOpenModels', 'translationModelsPath',
     'syncBackend', 'syncRemote', 'syncUsername', 'syncPassword', 'syncStatusPill', 'syncHint',
     'btnSyncSave', 'btnSyncTest', 'btnSyncPush', 'btnSyncPull',
+    'btnSync', 'btnAddCloud', 'cloudAccountGrid', 'cloudHint',
     'btnEmptyTrash', 'btnSort', 'searchInput', 'btnClearSearch', 'noteList', 'listEmpty',
     'listEmptyText', 'btnNew2', 'editorPane', 'editorEmpty', 'btnNew3', 'editor',
     'noteTime', 'noteWords', 'saveState', 'btnCategoryChip', 'catChipDot',
@@ -397,6 +398,8 @@ function bindEvents() {
   dom.btnSyncTest.addEventListener('click', testSyncConnection);
   dom.btnSyncPush.addEventListener('click', pushToCloud);
   dom.btnSyncPull.addEventListener('click', pullFromCloud);
+  dom.btnSync.addEventListener('click', openSyncSheet);
+  dom.btnAddCloud.addEventListener('click', openAddCloudDialog);
   dom.btnOpenModels.addEventListener('click', () => {
     call('openModelsFolder').catch((error) => toast('打开模型目录失败：' + error.message, 'error'));
   });
@@ -812,6 +815,131 @@ async function pullFromCloud() {
   } catch (error) {
     toast('下载失败：' + error.message, 'error');
     renderSyncSettings();
+  }
+}
+
+function renderCloudAccounts() {
+  if (!dom.cloudAccountGrid) return;
+  const sync = state.settings.sync || {};
+  const list = sync.accounts || [];
+  if (!list.length) {
+    dom.cloudAccountGrid.innerHTML = '<div class="cloud-account-empty">还没有绑定网盘。点右上角「添加网盘」，登录后自动绑定。</div>';
+    return;
+  }
+  const providers = sync.providers || [];
+  dom.cloudAccountGrid.innerHTML = list.map((account) => {
+    const provider = providers.find((p) => p.id === account.provider) || { name: account.provider, accent: '#2F6BFF' };
+    const created = (account.createdAt || '').slice(0, 10);
+    const initial = (provider.name || '网').slice(0, 1);
+    return `<div class="cloud-account-card">
+      <span class="cloud-account-logo" style="background:${provider.accent}">${escapeHtml(initial)}</span>
+      <div class="cloud-account-meta"><strong>${escapeHtml(provider.name)}</strong><small>已绑定${created ? ' · ' + created : ''}</small></div>
+      <div class="cloud-account-actions">
+        <button class="btn ghost" type="button" data-account-sync="${account.id}">同步</button>
+        <button class="btn ghost" type="button" data-account-remove="${account.id}">解绑</button>
+      </div>
+    </div>`;
+  }).join('');
+  dom.cloudAccountGrid.querySelectorAll('[data-account-remove]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!window.confirm('解除绑定这个网盘？')) return;
+      try {
+        const result = await call('syncRemoveAccount', { id: btn.dataset.accountRemove });
+        state.settings.sync.accounts = result.accounts || [];
+        renderCloudAccounts();
+        toast('已解绑');
+      } catch (error) {
+        toast('解绑失败：' + error.message, 'error');
+      }
+    });
+  });
+  dom.cloudAccountGrid.querySelectorAll('[data-account-sync]').forEach((btn) => {
+    btn.addEventListener('click', openSyncSheet);
+  });
+}
+
+function openAddCloudDialog() {
+  const providers = (state.settings.sync && state.settings.sync.providers) || [];
+  const html = `<div class="cloud-picker">
+    <h3>添加网盘</h3>
+    <p class="cloud-picker-sub">选择网盘后在弹出的窗口里登录，完成后自动绑定并保存凭据。</p>
+    <div class="cloud-picker-grid">${providers.map((provider) => `
+      <button class="cloud-picker-item" type="button" data-provider="${provider.id}">
+        <span class="cloud-dot" style="background:${provider.accent}"></span>
+        <span class="cloud-picker-name">${escapeHtml(provider.name)}</span>
+        <small>${escapeHtml(provider.note || '网页登录')}</small>
+      </button>`).join('')}</div>
+    <div class="sync-sheet-foot"><button class="btn ghost" id="pickerClose" type="button">取消</button></div>
+  </div>`;
+  showModal(html);
+  document.getElementById('pickerClose').addEventListener('click', () => closeModal());
+  document.querySelectorAll('[data-provider]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const provider = btn.dataset.provider;
+      closeModal();
+      toast('正在打开登录窗口…');
+      try {
+        const result = await call('syncAddAccount', { provider }, 600000);
+        state.settings.sync.accounts = result.accounts || [];
+        renderCloudAccounts();
+        toast('网盘已绑定');
+      } catch (error) {
+        toast('登录未完成：' + (error.message || '已取消'), 'error');
+      }
+    });
+  });
+}
+
+function openSyncSheet() {
+  const sync = state.settings.sync || {};
+  const accounts = sync.accounts || [];
+  const providers = sync.providers || [];
+  const rows = accounts.length
+    ? accounts.map((account) => {
+        const provider = providers.find((p) => p.id === account.provider) || { name: account.provider, accent: '#2F6BFF' };
+        return `<div class="sync-sheet-row">
+          <span class="cloud-dot" style="background:${provider.accent}"></span>
+          <div class="sync-sheet-meta"><strong>${escapeHtml(provider.name)}</strong><small>已绑定</small></div>
+          <span class="sync-sheet-pending">上传适配器接入中</span>
+        </div>`;
+      }).join('')
+    : '<div class="sync-sheet-empty">还没有绑定网盘</div>';
+  const configured = sync.configured && sync.sidecar;
+  const html = `<div class="sync-sheet">
+    <h3>同步到网盘</h3>
+    <p class="sync-sheet-sub">上传会用本地覆盖云端；下载会用云端覆盖本地。当前版本先支持同步文件夹 / WebDAV，网盘账号绑定后逐步接入。</p>
+    ${configured ? `<div class="sync-sheet-current">
+      <div><strong>当前同步目录</strong><small>${escapeHtml(sync.backend === 'folder' ? '同步文件夹' : 'WebDAV')} · ${escapeHtml(sync.remote || '')}</small></div>
+      <div class="sync-sheet-actions">
+        <button class="btn primary" id="sheetPush" type="button">上传</button>
+        <button class="btn ghost" id="sheetPull" type="button">下载</button>
+      </div>
+    </div>` : ''}
+    <div class="sync-sheet-list">${rows}</div>
+    <div class="sync-sheet-foot">
+      <button class="btn ghost" id="sheetManage" type="button">管理网盘账号</button>
+      <button class="btn ghost" id="sheetClose" type="button">关闭</button>
+    </div>
+  </div>`;
+  showModal(html);
+  document.getElementById('sheetClose').addEventListener('click', () => closeModal());
+  document.getElementById('sheetManage').addEventListener('click', () => {
+    closeModal();
+    document.getElementById('btnSettings').click();
+    setTimeout(() => {
+      const dataNav = document.querySelector('[data-settings-section="data"]');
+      if (dataNav) dataNav.click();
+    }, 300);
+  });
+  if (configured) {
+    document.getElementById('sheetPush').addEventListener('click', async () => {
+      closeModal();
+      await pushToCloud();
+    });
+    document.getElementById('sheetPull').addEventListener('click', async () => {
+      closeModal();
+      await pullFromCloud();
+    });
   }
 }
 
@@ -4931,6 +5059,7 @@ function renderSettingsPage() {
   renderShortcutSettings();
   renderTranslationSettings();
   renderSyncSettings();
+  renderCloudAccounts();
   dom.appearancePath.textContent = state.settings.appearanceDir ? '当前目录：' + state.settings.appearanceDir : '';
   dom.settingsDataPath.textContent = state.profile.path ? '当前路径：' + state.profile.path : '';
   dom.privacyPasscodeText.textContent = state.settings.hasPasscode

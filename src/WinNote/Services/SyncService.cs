@@ -39,7 +39,16 @@ public sealed class SyncService
         Directory.CreateDirectory(Path.Combine(_root, "sync", "backup"));
     }
 
-    public string SidecarPath => Path.Combine(_root, "tools", "winnote-sync", "winnote-sync.exe");
+    public string SidecarPath
+    {
+        get
+        {
+            var extracted = Path.Combine(_root, "WinNote-Sync", "winnote-sync.exe");
+            return File.Exists(extracted)
+                ? extracted
+                : Path.Combine(_root, "tools", "winnote-sync", "winnote-sync.exe");
+        }
+    }
     public bool SidecarExists => File.Exists(SidecarPath);
     public string StagingRoot => Path.Combine(_root, "sync", "staging");
     private string ConfigPath => Path.Combine(_root, "sync", "config.json");
@@ -83,6 +92,83 @@ public sealed class SyncService
     }
 
     public bool HasPassword(string profileId) => File.Exists(CredentialPath(profileId));
+
+    public IReadOnlyList<SyncAccount> ListAccounts() => LoadConfig().Accounts;
+
+    public SyncAccount? GetAccount(string id) => LoadConfig().Accounts.FirstOrDefault(a => a.Id == id);
+
+    public SyncAccount AddCloudAccount(CloudProvider provider, CloudLoginResult result)
+    {
+        var document = LoadConfig();
+        var account = new SyncAccount
+        {
+            Id = "a_" + Guid.NewGuid().ToString("N")[..10],
+            Provider = provider.Id,
+            DisplayName = provider.Name,
+            Bound = true,
+            CreatedAt = DateTimeOffset.Now.ToString("o"),
+        };
+        document.Accounts.Add(account);
+        SaveConfig(document);
+
+        var secret = JsonSerializer.Serialize(new
+        {
+            provider = provider.Id,
+            cookies = result.CookiesJson,
+            localStorage = result.LocalStorageJson,
+            capturedAt = result.CapturedAt,
+        });
+        SaveAccountSecret(account.Id, secret);
+        return account;
+    }
+
+    public void RemoveAccount(string id)
+    {
+        var document = LoadConfig();
+        document.Accounts.RemoveAll(account => account.Id == id);
+        SaveConfig(document);
+        TryDelete(AccountSecretPath(id));
+    }
+
+    public string LoadAccountSecret(string id)
+    {
+        var path = AccountSecretPath(id);
+        if (!File.Exists(path))
+        {
+            return "";
+        }
+        try
+        {
+            return Encoding.UTF8.GetString(Dpapi.Unprotect(File.ReadAllBytes(path)));
+        }
+        catch
+        {
+            return "";
+        }
+    }
+
+    private void SaveAccountSecret(string accountId, string secret)
+    {
+        File.WriteAllBytes(AccountSecretPath(accountId), Dpapi.Protect(Encoding.UTF8.GetBytes(secret)));
+    }
+
+    private string AccountSecretPath(string accountId)
+        => Path.Combine(_root, "sync", "accounts", Sanitize(accountId) + ".bin");
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch
+        {
+            // ignored
+        }
+    }
 
     public void SavePassword(string profileId, string password)
     {

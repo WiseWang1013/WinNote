@@ -44,6 +44,21 @@ public partial class App : Application
         if (Services.SelfDeployService.TrySelfDeploy())
         {
             Shutdown();
+            return;
+        }
+
+        if (Environment.GetEnvironmentVariable("WINNOTE_AUTO_LOGIN") == "1")
+        {
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                if (MainWindow is MainWindow window)
+                {
+                    window.OpenTestLogin();
+                }
+            };
+            timer.Start();
         }
     }
 

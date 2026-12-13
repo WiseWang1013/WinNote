@@ -1054,6 +1054,34 @@ public partial class MainWindow : Window
                     break;
                 }
 
+                case "syncAddAccount":
+                {
+                    var providerId = PayloadString(payload, "provider") ?? "";
+                    var provider = CloudProviders.Find(providerId);
+                    if (provider is null)
+                    {
+                        ReplyError(message, "不支持的网盘。");
+                        break;
+                    }
+                    var login = new CloudLoginWindow(provider) { Owner = this };
+                    if (login.ShowDialog() != true || login.Result is null)
+                    {
+                        ReplyError(message, "已取消登录。");
+                        break;
+                    }
+                    var account = _sync.AddCloudAccount(provider, login.Result);
+                    Reply(message, new { accounts = _sync.ListAccounts(), added = account });
+                    break;
+                }
+
+                case "syncRemoveAccount":
+                {
+                    var accountId = PayloadString(payload, "id") ?? "";
+                    _sync.RemoveAccount(accountId);
+                    Reply(message, new { accounts = _sync.ListAccounts() });
+                    break;
+                }
+
                 case "syncSaveConfig":
                 {
                     var profile = _sync.SaveProfile(
@@ -1794,8 +1822,19 @@ public partial class MainWindow : Window
         }
     }
 
-    private object BuildSyncPayload()
+    public void OpenTestLogin()
     {
+        var providerId = Environment.GetEnvironmentVariable("WINNOTE_AUTO_LOGIN_PROVIDER") ?? "pan123";
+        var provider = CloudProviders.Find(providerId);
+        if (provider is null)
+        {
+            return;
+        }
+        var login = new CloudLoginWindow(provider) { Owner = this };
+        login.ShowDialog();
+    }
+
+    private object BuildSyncPayload()    {
         var profile = _sync.GetProfile(_profiles.ActiveId);
         return new
         {
@@ -1806,6 +1845,14 @@ public partial class MainWindow : Window
             syncId = profile.SyncId,
             hasPassword = _sync.HasPassword(_profiles.ActiveId),
             sidecar = _sync.SidecarExists,
+            accounts = _sync.ListAccounts(),
+            providers = CloudProviders.All.Select(provider => new
+            {
+                id = provider.Id,
+                name = provider.Name,
+                accent = provider.Accent,
+                note = provider.Note,
+            }),
         };
     }
 

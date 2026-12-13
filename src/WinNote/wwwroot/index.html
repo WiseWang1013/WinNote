@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self' https://appearance.local; style-src 'self' 'unsafe-inline'; img-src 'self' https://media.local https://files.local data: blob: https:; media-src 'self' https://media.local https://files.local blob:; font-src 'self';">
 <title>备忘录</title>
-<link rel="stylesheet" href="styles.css?v=4.0.0">
+<link rel="stylesheet" href="styles.css?v=4.0.5">
 </head>
 <body data-theme="light">
 
@@ -44,6 +44,7 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-restore" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19a4.5 4.5 0 0 0 .38-8.98A6 6 0 0 0 6.2 11.3 3.5 3.5 0 0 0 6.5 19h11z"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
   <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol>
   <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol>
@@ -206,6 +207,9 @@
           </button>
           <button class="icon-btn" id="btnTranslate" type="button" title="翻译选中文字或整篇笔记">
             <svg class="icon"><use href="#i-sparkles"/></svg>
+          </button>
+          <button class="icon-btn" id="btnSync" type="button" title="同步到网盘">
+            <svg class="icon"><use href="#i-cloud"/></svg>
           </button>
           <button class="icon-btn" id="btnPin" type="button" title="置顶">
             <svg class="icon"><use href="#i-pin"/></svg>
@@ -390,35 +394,91 @@
           <div><h3>打开当前数据文件夹</h3><p>notes.json、images、files、appearance 都在这里。</p></div>
           <button class="btn ghost" id="btnOpenData" type="button">打开</button>
         </div>
-        <div class="setting-card">
-          <div class="setting-card-head">
-            <div><h3>网盘同步</h3><p>手动上传或下载，覆盖对方；不做自动合并。</p></div>
+        <div class="setting-card cloud-sync-card">
+          <div class="cloud-sync-head">
+            <div>
+              <h3>云同步</h3>
+              <p>绑定多个网盘，手动上传或下载；也可以用坚果云 WebDAV 或本地同步文件夹。</p>
+            </div>
             <span class="setting-pill" id="syncStatusPill">未配置</span>
           </div>
-          <div class="translation-settings-grid">
-            <label>后端
-              <select id="syncBackend">
-                <option value="webdav">WebDAV（坚果云 / Nextcloud / 群晖）</option>
-                <option value="folder">同步文件夹（本地路径）</option>
-              </select>
-            </label>
-            <label>远端地址
-              <input id="syncRemote" type="text" autocomplete="off" spellcheck="false" placeholder="https://dav.jianguoyun.com/dav/WinNote/private">
-            </label>
-            <label>用户名
-              <input id="syncUsername" type="text" autocomplete="off" spellcheck="false" placeholder="WebDAV 用户名">
-            </label>
-            <label>密码
-              <input id="syncPassword" type="password" autocomplete="off" spellcheck="false" placeholder="留空表示不修改">
-            </label>
+
+          <div class="cloud-sync-step">
+            <div class="cloud-sync-step-head">
+              <span class="cloud-step-badge">1</span>
+              <div><strong>绑定网盘账号</strong><small>点「添加网盘」，在弹窗里登录，完成后自动保存凭据。</small></div>
+              <button class="btn primary" id="btnAddCloud" type="button">添加网盘</button>
+            </div>
+            <div class="cloud-account-grid" id="cloudAccountGrid"></div>
+            <p class="setting-note" id="cloudHint">支持蓝奏云、123 云盘、阿里云盘、夸克网盘、OneDrive；可同时绑定多个。</p>
           </div>
-          <p class="setting-note" id="syncHint"></p>
-          <div class="setting-actions">
-            <button class="btn ghost" id="btnSyncSave" type="button">保存</button>
-            <button class="btn ghost" id="btnSyncTest" type="button">测试连接</button>
-            <button class="btn primary" id="btnSyncPush" type="button">上传到云端</button>
-            <button class="btn ghost" id="btnSyncPull" type="button">从云端下载</button>
+
+          <div class="cloud-sync-step">
+            <div class="cloud-sync-step-head">
+              <span class="cloud-step-badge">2</span>
+              <div><strong>传输方式</strong><small>不想登录网盘，可以直接用坚果云 WebDAV 或一个本地同步文件夹。</small></div>
+            </div>
+            <div class="translation-settings-grid">
+              <label>后端
+                <select id="syncBackend">
+                  <option value="webdav">WebDAV（坚果云 / Nextcloud / 群晖）</option>
+                  <option value="folder">同步文件夹（本地路径）</option>
+                </select>
+              </label>
+              <label>远端地址
+                <input id="syncRemote" type="text" autocomplete="off" spellcheck="false" placeholder="https://dav.jianguoyun.com/dav/WinNote/private">
+              </label>
+              <label>用户名
+                <input id="syncUsername" type="text" autocomplete="off" spellcheck="false" placeholder="WebDAV 用户名">
+              </label>
+              <label>密码
+                <input id="syncPassword" type="password" autocomplete="off" spellcheck="false" placeholder="留空表示不修改">
+              </label>
+            </div>
+            <p class="setting-note" id="syncHint"></p>
           </div>
+
+          <div class="cloud-sync-step">
+            <div class="cloud-sync-step-head">
+              <span class="cloud-step-badge">3</span>
+              <div><strong>上传 / 下载</strong><small>上传会用本地覆盖云端；下载会用云端覆盖本地。</small></div>
+            </div>
+            <div class="setting-actions">
+              <button class="btn ghost" id="btnSyncSave" type="button">保存设置</button>
+              <button class="btn ghost" id="btnSyncTest" type="button">测试连接</button>
+              <button class="btn primary" id="btnSyncPush" type="button">上传到云端</button>
+              <button class="btn ghost" id="btnSyncPull" type="button">从云端下载</button>
+            </div>
+          </div>
+
+          <details class="cloud-guide" open>
+            <summary>新手指南：怎么登录网盘 / 怎么用坚果云 WebDAV</summary>
+            <div class="cloud-guide-body">
+              <div class="cloud-guide-item">
+                <b>① 登录网盘（推荐蓝奏云）</b>
+                <p>点「添加网盘」→ 选网盘 → 在弹出的窗口里登录 → 回到窗口点「完成登录」。凭据只保存在本机，不上传。</p>
+                <ul>
+                  <li><b>蓝奏云</b>：pc.woozooo.com，用账号密码登录，不要用第三方快捷登录。</li>
+                  <li><b>123 云盘</b>：www.123pan.com，支持账号密码或扫码登录。</li>
+                  <li><b>OneDrive</b>：用微软账号在 login.live.com 登录；如果 onedrive.live.com 打不开，需要换网络或代理。</li>
+                  <li>百度网盘登录风控较严，暂不提供。</li>
+                </ul>
+              </div>
+              <div class="cloud-guide-item">
+                <b>② 坚果云 WebDAV（不用登录网盘）</b>
+                <ol>
+                  <li>打开 <a href="https://www.jianguoyun.com" target="_blank" rel="noreferrer">jianguoyun.com</a> 注册或登录；</li>
+                  <li>右上角头像 → 账户信息 → 安全选项 → 第三方应用管理 → 添加应用；</li>
+                  <li>记下生成的「应用密码」；</li>
+                  <li>回到这里：后端选 WebDAV，远端地址填 <code>https://dav.jianguoyun.com/dav/WinNote</code>，用户名填坚果云账号，密码填应用密码，点「测试连接」。</li>
+                </ol>
+              </div>
+              <div class="cloud-guide-item">
+                <b>③ 上传和下载的区别</b>
+                <p>上传 = 用本地覆盖云端；下载 = 用云端覆盖本地。覆盖前会自动备份到 <code>sync/backup</code>。第一次用建议先「上传」做一份云端底稿。</p>
+              </div>
+            </div>
+          </details>
         </div>
         <div class="setting-card setting-card-row">
           <div><h3>当前私密文件夹</h3><p id="vaultStatusText">当前是普通数据文件夹。</p></div>
@@ -611,7 +671,7 @@
   </div>
 </div>
 
-<script src="themes.js?v=4.0.0"></script>
-<script src="app.js?v=4.0.0"></script>
+<script src="themes.js?v=4.0.5"></script>
+<script src="app.js?v=4.0.5"></script>
 </body>
 </html>
