@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     private readonly VoiceService _voice = new();
     private readonly AudioRecorder _recorder = new();
     private readonly TranslationService _translation = new();
+    private readonly SyncService _sync = new();
     private ImportService _importer;
     private HwndSource? _hwndSource;
     private IntPtr _hotKeyHandle;
@@ -1047,6 +1048,93 @@ public partial class MainWindow : Window
                     Reply(message, new { path = ModelsDir });
                     break;
 
+                case "syncGetStatus":
+                {
+                    Reply(message, BuildSyncPayload());
+                    break;
+                }
+
+                case "syncSaveConfig":
+                {
+                    var profile = _sync.SaveProfile(
+                        _profiles.ActiveId,
+                        PayloadString(payload, "backend"),
+                        PayloadString(payload, "remote"),
+                        PayloadString(payload, "username"));
+                    var password = PayloadString(payload, "password") ?? "";
+                    if (!string.IsNullOrEmpty(password))
+                    {
+                        _sync.SavePassword(_profiles.ActiveId, password);
+                    }
+                    Reply(message, BuildSyncPayload());
+                    break;
+                }
+
+                case "syncTest":
+                {
+                    var profile = _sync.GetProfile(_profiles.ActiveId);
+                    var result = await _sync.TestAsync(profile, PayloadString(payload, "password"), CancellationToken.None);
+                    Reply(message, new { ok = result.Ok, error = result.Error });
+                    break;
+                }
+
+                case "syncPush":
+                {
+                    if (_store.IsPrivate && _store.IsLocked)
+                    {
+                        ReplyError(message, "私密数据文件夹已锁定，先解锁再上传。");
+                        break;
+                    }
+                    _store.SaveAll(_store.Notes);
+                    var profile = _sync.GetProfile(_profiles.ActiveId);
+                    var result = await _sync.PushAsync(
+                        profile, _store.DataDir, PayloadString(payload, "password"), CancellationToken.None);
+                    if (!result.Ok)
+                    {
+                        ReplyError(message, result.Error ?? "上传失败");
+                        break;
+                    }
+                    Reply(message, new
+                    {
+                        uploaded = result.Uploaded,
+                        deleted = result.Deleted,
+                        skipped = result.Skipped,
+                    });
+                    break;
+                }
+
+                case "syncPull":
+                {
+                    if (_store.IsPrivate && !_store.IsLocked)
+                    {
+                        _store.Seal();
+                    }
+                    var profile = _sync.GetProfile(_profiles.ActiveId);
+                    var staging = _sync.StagingDir(profile.SyncId);
+                    var result = await _sync.PullAsync(
+                        profile, staging, PayloadString(payload, "password"), CancellationToken.None);
+                    if (!result.Ok)
+                    {
+                        ReplyError(message, result.Error ?? "下载失败");
+                        break;
+                    }
+                    var applied = _sync.ApplyPull(_store.DataDir, staging);
+                    _store.SwitchTo(_store.DataDir);
+                    DataMigration.Ensure(_store.DataDir);
+                    _importer = new ImportService(_store.ImagesDir);
+                    _theme = _store.Theme;
+                    ApplyTheme(_theme);
+                    RemapMediaHosts();
+                    Reply(message, new
+                    {
+                        reload = true,
+                        downloaded = result.Downloaded,
+                        copied = applied.copied,
+                        removed = applied.removed,
+                    });
+                    break;
+                }
+
                 case "saveTranslationSettings":
                 {
                     var provider = PayloadString(payload, "provider") ?? "mymemory";
@@ -1706,6 +1794,21 @@ public partial class MainWindow : Window
         }
     }
 
+    private object BuildSyncPayload()
+    {
+        var profile = _sync.GetProfile(_profiles.ActiveId);
+        return new
+        {
+            configured = !string.IsNullOrWhiteSpace(profile.Remote),
+            backend = profile.Backend,
+            remote = profile.Remote,
+            username = profile.Username,
+            syncId = profile.SyncId,
+            hasPassword = _sync.HasPassword(_profiles.ActiveId),
+            sidecar = _sync.SidecarExists,
+        };
+    }
+
     private object BuildDataPayload()
     {        return new
         {
@@ -1730,6 +1833,7 @@ public partial class MainWindow : Window
                     region = _store.Settings.TranslationRegion,
                 },
                 modelsDir = ModelsDir,
+                sync = BuildSyncPayload(),
             },
             profile = new
             {

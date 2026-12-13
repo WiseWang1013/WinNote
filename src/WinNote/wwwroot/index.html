@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self' https://appearance.local; style-src 'self' 'unsafe-inline'; img-src 'self' https://media.local https://files.local data: blob: https:; media-src 'self' https://media.local https://files.local blob:; font-src 'self';">
 <title>备忘录</title>
-<link rel="stylesheet" href="styles.css?v=3.5.0">
+<link rel="stylesheet" href="styles.css?v=4.0.0">
 </head>
 <body data-theme="light">
 
@@ -125,7 +125,7 @@
       <button class="foot-btn" id="btnData" type="button">
         <svg class="icon"><use href="#i-folder-open"/></svg><span>数据文件夹</span>
       </button>
-      <div class="ver">WinNote 3.5.0 · <span id="profileLabel">本机</span></div>
+      <div class="ver">WinNote 4.0.0 · <span id="profileLabel">本机</span></div>
     </div>
   </aside>
 
@@ -279,7 +279,7 @@
   <aside class="settings-sidebar">
     <div class="settings-brand">
       <img src="icon.png" alt="">
-      <div><strong>设置</strong><span>WinNote 3.5.0</span></div>
+      <div><strong>设置</strong><span>WinNote 4.0.0</span></div>
     </div>
     <button class="settings-back" id="settingsBack" type="button">
       <svg class="icon"><use href="#i-arrow-left"/></svg><span>返回备忘录</span>
@@ -389,6 +389,36 @@
         <div class="setting-card setting-card-row">
           <div><h3>打开当前数据文件夹</h3><p>notes.json、images、files、appearance 都在这里。</p></div>
           <button class="btn ghost" id="btnOpenData" type="button">打开</button>
+        </div>
+        <div class="setting-card">
+          <div class="setting-card-head">
+            <div><h3>网盘同步</h3><p>手动上传或下载，覆盖对方；不做自动合并。</p></div>
+            <span class="setting-pill" id="syncStatusPill">未配置</span>
+          </div>
+          <div class="translation-settings-grid">
+            <label>后端
+              <select id="syncBackend">
+                <option value="webdav">WebDAV（坚果云 / Nextcloud / 群晖）</option>
+                <option value="folder">同步文件夹（本地路径）</option>
+              </select>
+            </label>
+            <label>远端地址
+              <input id="syncRemote" type="text" autocomplete="off" spellcheck="false" placeholder="https://dav.jianguoyun.com/dav/WinNote/private">
+            </label>
+            <label>用户名
+              <input id="syncUsername" type="text" autocomplete="off" spellcheck="false" placeholder="WebDAV 用户名">
+            </label>
+            <label>密码
+              <input id="syncPassword" type="password" autocomplete="off" spellcheck="false" placeholder="留空表示不修改">
+            </label>
+          </div>
+          <p class="setting-note" id="syncHint"></p>
+          <div class="setting-actions">
+            <button class="btn ghost" id="btnSyncSave" type="button">保存</button>
+            <button class="btn ghost" id="btnSyncTest" type="button">测试连接</button>
+            <button class="btn primary" id="btnSyncPush" type="button">上传到云端</button>
+            <button class="btn ghost" id="btnSyncPull" type="button">从云端下载</button>
+          </div>
         </div>
         <div class="setting-card setting-card-row">
           <div><h3>当前私密文件夹</h3><p id="vaultStatusText">当前是普通数据文件夹。</p></div>
@@ -509,13 +539,13 @@
       </section>
 
       <section class="settings-section" data-settings-section="about" id="secAbout">
-        <div class="settings-section-title"><h2>关于</h2><p>WinNote 3.5.0</p></div>
+        <div class="settings-section-title"><h2>关于</h2><p>WinNote 4.0.0</p></div>
         <div class="about-card">
           <img src="icon.png" alt="">
           <div>
             <h3>WinNote 备忘录</h3>
             <p>本地优先的 Windows 桌面备忘录。WPF + WebView2，数据只保存在本机。</p>
-            <div class="about-meta"><span>版本 3.5.0</span><span>Windows 10 / 11</span><span>离线</span></div>
+            <div class="about-meta"><span>版本 4.0.0</span><span>Windows 10 / 11</span><span>离线</span></div>
           </div>
         </div>
         <div class="setting-card">
@@ -581,7 +611,7 @@
   </div>
 </div>
 
-<script src="themes.js?v=3.5.0"></script>
-<script src="app.js?v=3.5.0"></script>
+<script src="themes.js?v=4.0.0"></script>
+<script src="app.js?v=4.0.0"></script>
 </body>
 </html>

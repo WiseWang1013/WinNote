@@ -1,4 +1,4 @@
-﻿bin/
+bin/
 obj/
 dist/
 data/
@@ -19,3 +19,8 @@ linux-docs/
 3.5-integrated/
 3.5-slim/
 3.5-package/
+
+4.0-test/
+.vs/
+tools/winnote-sync/winnote-sync.exe
+tools/winnote-davtest/davtest.exe

@@ -216,6 +216,8 @@ function cacheDom() {
     'shortcutSettingsList', 'btnResetShortcuts',
     'translationProvider', 'translationSource', 'translationTarget', 'translationApiKey', 'translationRegion',
     'btnSaveTranslation', 'btnOpenModels', 'translationModelsPath',
+    'syncBackend', 'syncRemote', 'syncUsername', 'syncPassword', 'syncStatusPill', 'syncHint',
+    'btnSyncSave', 'btnSyncTest', 'btnSyncPush', 'btnSyncPull',
     'btnEmptyTrash', 'btnSort', 'searchInput', 'btnClearSearch', 'noteList', 'listEmpty',
     'listEmptyText', 'btnNew2', 'editorPane', 'editorEmpty', 'btnNew3', 'editor',
     'noteTime', 'noteWords', 'saveState', 'btnCategoryChip', 'catChipDot',
@@ -391,6 +393,10 @@ function bindEvents() {
   });
   dom.btnResetShortcuts.addEventListener('click', resetShortcuts);
   dom.btnSaveTranslation.addEventListener('click', saveTranslationSettings);
+  dom.btnSyncSave.addEventListener('click', saveSyncSettings);
+  dom.btnSyncTest.addEventListener('click', testSyncConnection);
+  dom.btnSyncPush.addEventListener('click', pushToCloud);
+  dom.btnSyncPull.addEventListener('click', pullFromCloud);
   dom.btnOpenModels.addEventListener('click', () => {
     call('openModelsFolder').catch((error) => toast('打开模型目录失败：' + error.message, 'error'));
   });
@@ -724,6 +730,88 @@ async function saveTranslationSettings() {
     toast('翻译设置已保存');
   } catch (error) {
     toast('保存翻译设置失败：' + error.message, 'error');
+  }
+}
+
+function renderSyncSettings() {
+  if (!dom.syncBackend) return;
+  const sync = state.settings.sync || {};
+  dom.syncBackend.value = sync.backend || 'webdav';
+  dom.syncRemote.value = sync.remote || '';
+  dom.syncUsername.value = sync.username || '';
+  dom.syncPassword.value = '';
+  dom.syncPassword.placeholder = sync.hasPassword ? '已保存，留空不修改' : 'WebDAV 密码 / 留空';
+  if (!sync.sidecar) {
+    dom.syncStatusPill.textContent = '组件缺失';
+  } else if (sync.configured) {
+    dom.syncStatusPill.textContent = '已配置';
+  } else {
+    dom.syncStatusPill.textContent = '未配置';
+  }
+  dom.syncHint.textContent = !sync.sidecar
+    ? '缺少 tools\\winnote-sync\\winnote-sync.exe'
+    : (sync.configured
+      ? '同步 ID：' + (sync.syncId || '') + ' · 只做手动覆盖，不自动合并'
+      : '填写远端地址后点保存；WebDAV 或本地同步文件夹都可以');
+}
+
+async function saveSyncSettings() {
+  try {
+    const data = await call('syncSaveConfig', {
+      backend: dom.syncBackend.value,
+      remote: dom.syncRemote.value,
+      username: dom.syncUsername.value,
+      password: dom.syncPassword.value,
+    });
+    state.settings.sync = data;
+    renderSyncSettings();
+    toast('同步设置已保存');
+  } catch (error) {
+    toast('保存同步设置失败：' + error.message, 'error');
+  }
+}
+
+async function testSyncConnection() {
+  try {
+    dom.syncStatusPill.textContent = '连接中…';
+    const data = await call('syncTest', { password: dom.syncPassword.value });
+    toast(data.ok ? '连接成功' : '连接失败：' + (data.error || '未知错误'), data.ok ? 'success' : 'error');
+  } catch (error) {
+    toast('连接失败：' + error.message, 'error');
+  } finally {
+    renderSyncSettings();
+  }
+}
+
+async function pushToCloud() {
+  if (!window.confirm('上传会用本地覆盖云端，云端的旧笔记会被覆盖。继续？')) {
+    return;
+  }
+  try {
+    dom.syncStatusPill.textContent = '上传中…';
+    const data = await call('syncPush', { password: dom.syncPassword.value }, 600000);
+    toast(`上传完成：上传 ${data.uploaded}，删除 ${data.deleted}，跳过 ${data.skipped}`);
+  } catch (error) {
+    toast('上传失败：' + error.message, 'error');
+  } finally {
+    renderSyncSettings();
+  }
+}
+
+async function pullFromCloud() {
+  if (!window.confirm('下载会用云端覆盖本地，本地未上传的修改会丢失。继续？')) {
+    return;
+  }
+  try {
+    dom.syncStatusPill.textContent = '下载中…';
+    const data = await call('syncPull', { password: dom.syncPassword.value }, 600000);
+    toast(`下载完成：下载 ${data.downloaded}，覆盖 ${data.copied}，删除 ${data.removed}`);
+    if (data.reload) {
+      window.location.reload();
+    }
+  } catch (error) {
+    toast('下载失败：' + error.message, 'error');
+    renderSyncSettings();
   }
 }
 
@@ -4842,6 +4930,7 @@ function renderSettingsPage() {
   renderSettingsProfiles();
   renderShortcutSettings();
   renderTranslationSettings();
+  renderSyncSettings();
   dom.appearancePath.textContent = state.settings.appearanceDir ? '当前目录：' + state.settings.appearanceDir : '';
   dom.settingsDataPath.textContent = state.profile.path ? '当前路径：' + state.profile.path : '';
   dom.privacyPasscodeText.textContent = state.settings.hasPasscode
