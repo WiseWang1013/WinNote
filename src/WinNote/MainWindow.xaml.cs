@@ -1063,7 +1063,16 @@ public partial class MainWindow : Window
                         ReplyError(message, "不支持的网盘。");
                         break;
                     }
-                    var login = new CloudLoginWindow(provider) { Owner = this };
+                    try
+                    {
+                        Process.Start(new ProcessStartInfo(provider.LoginUrl) { UseShellExecute = true });
+                    }
+                    catch (Exception ex)
+                    {
+                        ReplyError(message, "打开默认浏览器失败：" + ex.Message);
+                        break;
+                    }
+                    var login = new BrowserLoginWindow(provider) { Owner = this };
                     if (login.ShowDialog() != true || login.Result is null)
                     {
                         ReplyError(message, "已取消登录。");
