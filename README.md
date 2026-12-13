@@ -1,23 +1,43 @@
-# WinNote 备忘录 3.5（测试）
+# WinNote 备忘录 4.0
 
 仿华为 / 苹果 / 小米备忘录的 Windows 桌面备忘录，WPF + WebView2 界面，数据全部保存在本机。
 
 ![WinNote 界面](docs/preview.png)
 
-当前测试版本：**3.5.0**  
-当前稳定版：**3.2.0**
-
-> 3.5 目前在 `3.5-test` 分支，还没有发布 Release。
+当前版本：**4.0.0**（`4.0-test` 分支）  
+上一个稳定版：**3.2.0**
 
 ## 这个仓库
 
 - GitHub：<https://github.com/WiseWang1013/WinNote>
 - Gitee 镜像：<https://gitee.com/WiseWang1013/WinNote>
-- 3.5 测试分支：<https://github.com/WiseWang1013/WinNote/tree/3.5-test>
+- 4.0 分支：<https://github.com/WiseWang1013/WinNote/tree/4.0-test>
 - 仓库名 **WinNote**，与程序 `WinNote.exe` 同名；界面里的中文名是「备忘录」。
 - 详细架构、技术选型、导入导出流程、开发模型说明：[ARCHITECTURE.md](ARCHITECTURE.md)
+- 4.0 网盘同步的原理与实现：[docs/4.0-原理与实现.md](docs/4.0-原理与实现.md)
+- 4.0 交接与进度：[docs/4.0-交接.md](docs/4.0-交接.md)
 
-## 3.5 测试功能
+## 4.0 新增：网盘同步
+
+- **手动单向镜像**：上传 = 用本地覆盖云端；下载 = 用云端覆盖本地；覆盖前自动备份到 `sync\backup`
+- **支持的云端**：
+  - 蓝奏云：登录绑定，整库 zip 上传到云端 `WinNote` 文件夹；下载走分享直链取回并解压
+  - 坚果云 / WebDAV：填地址 + 应用密码
+  - OneDrive：选本机 OneDrive 文件夹，WinNote 在下面建 `WinNote` 子目录，由 OneDrive 客户端上云
+  - 同步文件夹：任意本机目录（坚果云盘 / Dropbox / iCloud Drive 也能这么接）
+- **同一个网盘可以绑多个账号**，自动编号「蓝奏云 2」「OneDrive 2」
+- **内置 WebView2 登录窗口**：登录成功后自动检测并绑定；底部支持「自动导入浏览器 Cookie」「手动粘贴」；右上角是登录说明
+- **同步组件是 C# 侧载 DLL**（`WinNote-Models\Sync\WinNote.Sync.dll`，约 21 KB），主程序运行时反射加载，不再依赖 Go / Python
+- 继承 3.5 全部功能（离线翻译、翻译、便签、私密库、导入导出等）
+
+## 4.0 整合包
+
+- 完整包约 250 MB，尾部带一个 `components.zip`（离线翻译 + 同步组件）
+- 第一次打开会释放到 `WinNote-Models\translate` 和 `WinNote-Models\Sync`
+- 释放后主程序缩回约 66 MB 并自动重启；之后不再重复释放
+- 离线翻译模型约 300 MB 仍单独放 `WinNote-Models`，不塞进主程序
+
+## 3.5 功能（4.0 继续保留）
 
 - **轻量独立便签**：编辑器按钮或拖拽笔记卡片，把一条笔记单独放进窗口；支持多个窗口、收回主窗口、自动保存
 - **翻译按钮**：编辑器右上角独立翻译入口，支持选中文字或整篇正文
@@ -28,7 +48,7 @@
 - **数据升级**：普通 3.0–3.2 data 文件夹可直接打开；首次打开写 `winnote-meta.json` 和 `notes.json.pre-3.5.bak`，不破坏旧结构
 - 3.2 私密文件夹继续支持；旧版不能读取私密文件夹
 
-## 3.5 整合包（首次启动自动释放 sidecar）
+## 3.5 整合包（历史）
 
 - 下载的整合版 `WinNote.exe` 约 264 MB，里面带编译好的离线 sidecar
 - 第一次打开时会自动创建 `WinNote-Models\translate`，把 `winnote-translate.exe` 释放进去
@@ -39,11 +59,12 @@
 
 ## 下载
 
-- GitHub 发布页：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.2.0>
-- GitHub 直接下载：<https://github.com/WiseWang1013/WinNote/releases/download/v3.2.0/WinNote.exe>
-- Gitee 发布页：<https://gitee.com/WiseWang1013/WinNote/releases/tag/v3.2.0>
-- Gitee 直接下载：<https://gitee.com/WiseWang1013/WinNote/releases/download/v3.2.0/WinNote.exe>
-- 上一稳定版 3.1.2：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.1.2>
+- 当前版本 4.0.0
+  - GitHub 发布页：<https://github.com/WiseWang1013/WinNote/releases/tag/v4.0.0>
+  - GitHub 直接下载：<https://github.com/WiseWang1013/WinNote/releases/download/v4.0.0/WinNote-4.0.0.exe>
+  - Gitee 发布页：<https://gitee.com/WiseWang1013/WinNote/releases/tag/v4.0.0>
+- 上一稳定版 3.2.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.2.0>
+- 旧版 3.1.2：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.1.2>
 - 旧版 3.1.1：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.1.1>
 - 旧版 3.1.0：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.1.0>
 - 旧版 3.0.1：<https://github.com/WiseWang1013/WinNote/releases/tag/v3.0.1>
